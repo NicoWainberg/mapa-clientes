@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14313a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Mapa de clientes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1670,6 +1674,7 @@ function openMenu(){
     ${bajas?`<button data-m="bajas">Clientes ocultos <small>${bajas}</small></button>`:''}
     ${watchId!=null?'<button data-m="stoptrack">Dejar de seguir mi ubicación</button>':''}
     <button data-m="visited">${S.showVisited?'Ocultar':'Mostrar'} visitados</button>
+    ${estaInstalada()?'':'<button data-m="instalar">Instalar como app <small>ícono propio y pantalla completa</small></button>'}
     <button data-m="objetivo">Objetivo de ventas del mes <small>${(()=>{ const n=new Date(), o=objetivoDe(n.getFullYear(),n.getMonth()); return o?plata(o):'sin cargar'; })()}</small></button>
     <button data-m="cobmin">Cobranzas: deuda mínima a mostrar <small>${plata(minimoCob())}</small></button>
     <button data-m="ruta">Ruta y horarios <small>${cfgRuta().casa?'casa cargada':'cargar mi casa'}</small></button>
@@ -1695,6 +1700,7 @@ function openMenu(){
     if(m==='visited'){ S.showVisited=!S.showVisited; save(); render(); openMenu(); }
     if(m==='zones') openZoneForm();
     if(m==='ruta') openAjustesRuta();
+    if(m==='instalar') instalarApp();
     if(m==='objetivo'){
       const n=new Date(), mk=mesKey(n.getFullYear(),n.getMonth()), o=objetivoDe(n.getFullYear(),n.getMonth());
       openSheet(`<h2>Objetivo de ventas</h2><p class="sub">Para ${n.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}, sin IVA. Sigue valiendo para los meses siguientes hasta que lo cambies. Dejalo vacío para sacarlo.</p>
@@ -3149,6 +3155,19 @@ function renderVentas(){
   }
   box.innerHTML=h;
   const b=document.getElementById('vtAct'); if(b) b.onclick=()=>actualizarVentasAhora(false);
+}
+
+/* ---- App instalable ---- */
+let avisoInstalar=null;
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); avisoInstalar=e; });
+window.addEventListener('appinstalled', ()=>{ avisoInstalar=null; toast('App instalada'); });
+function estaInstalada(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true; }
+async function instalarApp(){
+  if(avisoInstalar){ avisoInstalar.prompt(); try{ await avisoInstalar.userChoice; }catch(e){} avisoInstalar=null; return; }
+  openSheet(`<h2>Instalar la app</h2><p class="sub">En Chrome tocá el menú <b>⋮</b> (arriba a la derecha) y elegí <b>Instalar app</b> o <b>Agregar a pantalla principal</b>. Queda con su propio ícono y se abre sin la barra del navegador.</p><div class="row"><button class="btn" onclick="openMenu()">Volver</button></div>`);
 }
 
 function renderNavBadge(){
