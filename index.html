@@ -710,6 +710,38 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bar{display:flex;align-items:center;gap:10px;background:#14313a;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;pointer-events:auto;box-shadow:0 4px 14px rgba(10,30,36,.25)}
 #bar .ttl{flex:1;min-width:0}
 #bar .ibtn[hidden]{display:none}
+#btnRecs{position:relative}
+#recBadge{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e23d4f;color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px #14313a}
+#recBadge[hidden]{display:none}
+.rec-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rec-head h2{margin:0}
+.rec-head .btn{flex:0 0 auto !important;width:auto !important;min-height:40px;padding:0 14px}
+.seg.recseg button{font-size:13px;padding:0 4px;white-space:nowrap}
+.seg.recseg{margin:10px 0 8px}
+.seg.recseg button small{display:inline-block;margin-left:4px;font-weight:800}
+ul.recs{list-style:none;margin:0;padding:0}
+ul.recs li{background:var(--card);border-radius:14px;padding:12px;margin:8px 0;border-left:4px solid var(--line);box-shadow:0 1px 3px rgba(10,30,36,.06)}
+ul.recs li.atr{border-left-color:#c0392b}
+ul.recs li.hoy{border-left-color:#e0a100}
+ul.recs li.hecho{opacity:.7}
+ul.recs .r1{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-2);font-weight:700}
+ul.recs .r1 .cuando.atr{color:#c0392b}
+ul.recs .r2{margin:4px 0 2px;font-size:16px;font-weight:600;cursor:pointer}
+ul.recs .r3{font-size:14px;color:var(--ink-2);cursor:pointer}
+ul.recs .racc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+ul.recs .racc .btn{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:14px}
+ul.recs .racc .btn.ico{width:44px;padding:0}
+.chips-sel{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips-sel button{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
+.chips-sel button[aria-pressed="true"]{background:#14313a;border-color:#14313a;color:#fff}
+.rec-fecha{font-size:14px;color:var(--ink-2);margin:-4px 0 10px}
+.rec-fecha b{color:var(--ink)}
+.rec-cli-res{list-style:none;margin:4px 0 8px;padding:0;max-height:180px;overflow-y:auto}
+.rec-cli-res li{padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.ficha-recs{background:#fff8e1;border-radius:12px;padding:8px 12px;margin:10px 0}
+.ficha-recs div{font-size:14px;padding:4px 0;cursor:pointer}
+.ficha-recs b{color:#8a5300}
+@media (prefers-color-scheme:dark){.ficha-recs{background:#3a3016}.ficha-recs b{color:#ffd23f}}
 #bar .month{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1.1;letter-spacing:.2px}
 #bar .prog{font-size:13px;opacity:.85}
 #progbar{height:4px;background:rgba(255,255,255,.18);border-radius:4px;margin-top:4px;overflow:hidden}
@@ -794,6 +826,7 @@ dd{margin:0;font-weight:500;word-break:break-word}
 .acciones .btn.nav{background:#14313a;border-color:#14313a;color:#fff}
 .acciones .btn.tel{color:#2563eb}
 .acciones .btn.wa{color:#1f9d55}
+.acciones .btn.rec{color:#b86f00}
 .btn{flex:1 1 auto;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
 .btn.go{background:var(--go);border-color:var(--go);color:#fff;font-size:17px;min-height:54px;flex-basis:100%}
 .btn.dark{background:#14313a;border-color:#14313a;color:#fff}
@@ -1011,7 +1044,7 @@ body.revisando #fabs, body.revisando #chips{display:none}
       <div id="day" hidden><span id="dayNum">Hoy 0</span></div>
     </div>
     <button class="ibtn" id="btnSearch" aria-label="Buscar cliente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></button>
-    <button class="ibtn" id="btnSync" aria-label="Actualizar desde la planilla" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+    <button class="ibtn" id="btnRecs" aria-label="Recordatorios"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="recBadge" hidden></span></button>
     <button class="ibtn" id="btnMenu" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div id="chips" role="toolbar" aria-label="Días"></div>
@@ -1435,7 +1468,7 @@ function renderDay(show){
 function renderTop(){
   const act = S.clients.filter(active);
   const total = act.length, done = act.filter(isVisited).length;
-  document.getElementById('btnSync').hidden = !conectado();
+  renderRecBadge();
   const mes = new Date().toLocaleDateString('es-AR',{month:'long'});
   document.getElementById('monthLbl').textContent = total ? 'Visitas de '+mes : 'Mapa de clientes';
   document.getElementById('progLbl').textContent = total ? `${done} de ${total} visitados` : 'Cargá tu Excel para empezar';
@@ -1503,10 +1536,13 @@ function openClient(id, tab, quieto){
   const cab = h; h = '';
   if(v) h += `<div class="done-note">Visitado el ${new Date(c.visitFecha).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})}</div>`;
   const tels=telefonos(c), suf=t=>tels.length>1?`<small>${esc(t.slice(-4))}</small>`:'';
+  const recsCli=recsDeCliente(c);
+  if(recsCli.length) h += `<div class="ficha-recs">${recsCli.map(r=>`<div data-act="recedit" data-id="${esc(r.id)}">🔔 <b>${esc(etiquetaFecha(r).txt)}</b> · ${esc(r.tipo&&r.tipo!=='Otro'?r.tipo+': ':'')}${esc(r.texto)}</div>`).join('')}</div>`;
   h += `<div class="row acciones">${v
       ? `<button class="btn" data-act="unvisit">Desmarcar visita</button>`
       : `<button class="btn go" data-act="visit">✓ Marcar visita</button>`}
     ${located(c)?`<a class="btn ico nav" href="${navUrl(c)}" target="_blank" rel="noopener" aria-label="Cómo llegar" title="Cómo llegar">${ICO.nav}</a>`:''}
+    <button class="btn ico rec" data-act="recnuevo" aria-label="Nuevo recordatorio" title="Nuevo recordatorio">${ICO.campana}</button>
     ${tels.map(t=>`<a class="btn ico tel" href="${telHref(t)}" aria-label="Llamar ${esc(t)}" title="Llamar ${esc(t)}">${ICO.tel}${suf(t)}</a><a class="btn ico wa" href="https://wa.me/${waPhone(t)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(t)}" title="WhatsApp ${esc(t)}">${ICO.wa}${suf(t)}</a>`).join('')}
   </div>`;
   const est = estadoAhora(c);
@@ -1542,6 +1578,8 @@ function openClient(id, tab, quieto){
     if(act==='cobrada'){ const val=a.dataset.v==='1'; marcarCobrada(c, a.dataset.n, val); refrescarCob(); toast(val?'Marcada como cobrada':'Marca quitada'); return; }
     if(act==='visit') conZonaDelDia(c, ()=>{ refreshRouteStart(); markVisited(c); if(S.scriptUrl) flushOutbox(true); toast('Visitado ✓'); closeSheet(); render(); maybeZoneDone(c.zona); });
     if(act==='unvisit'){ unmarkVisited(c); render(); openClient(c.id); }
+    if(act==='recnuevo'){ openRecForm(null, c, ()=>openClient(c.id)); return; }
+    if(act==='recedit'){ const r=(S.recs||[]).find(x=>x.id===a.dataset.id); if(r) openRecForm(r, c, ()=>openClient(c.id)); return; }
     if(act==='edit') openForm(c);
     if(act==='resumen') saveResumen(c);
     if(act==='zona') openZonePicker(c);
@@ -1675,6 +1713,7 @@ function openMenu(){
     ${watchId!=null?'<button data-m="stoptrack">Dejar de seguir mi ubicación</button>':''}
     <button data-m="visited">${S.showVisited?'Ocultar':'Mostrar'} visitados</button>
     ${estaInstalada()?'':'<button data-m="instalar">Instalar como app <small>ícono propio y pantalla completa</small></button>'}
+    ${conectado()?'<button data-m="calrec">Recordatorios en Google Calendar <small>ver cuenta</small></button>':''}
     <button data-m="objetivo">Objetivo de ventas del mes <small>${(()=>{ const n=new Date(), o=objetivoDe(n.getFullYear(),n.getMonth()); return o?plata(o):'sin cargar'; })()}</small></button>
     <button data-m="cobmin">Cobranzas: deuda mínima a mostrar <small>${plata(minimoCob())}</small></button>
     <button data-m="ruta">Ruta y horarios <small>${cfgRuta().casa?'casa cargada':'cargar mi casa'}</small></button>
@@ -1701,6 +1740,16 @@ function openMenu(){
     if(m==='zones') openZoneForm();
     if(m==='ruta') openAjustesRuta();
     if(m==='instalar') instalarApp();
+    if(m==='calrec'){
+      openSheet(`<h2>Google Calendar</h2><p class="sub" id="calInfo">Consultando…</p><div class="row"><button class="btn" id="calVolver">Volver</button></div>`);
+      document.getElementById('calVolver').onclick=()=>openMenu();
+      fetch(S.scriptUrl+(S.scriptUrl.includes('?')?'&':'?')+'accion=cuenta',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+        const el=document.getElementById('calInfo'); if(!el) return;
+        el.innerHTML = j.ok ? (/sin permiso/.test(j.calendario||'') ? `Los recordatorios se crearían en la cuenta <b>${esc(j.email||'')}</b>, pero todavía falta dar permiso al calendario: en Apps Script ejecutá <b>probarCalendario</b> una vez.`
+          : `Los recordatorios se crean en el calendario <b>${esc(j.calendario||'')}</b> de la cuenta <b>${esc(j.email||'')}</b>. Para que te suenen en el celular, esa cuenta tiene que estar en la app Google Calendar.`)
+          : 'No se pudo consultar: '+esc(j.error||'');
+      }).catch(()=>{ const el=document.getElementById('calInfo'); if(el) el.textContent='Sin conexión con la planilla.'; });
+    }
     if(m==='objetivo'){
       const n=new Date(), mk=mesKey(n.getFullYear(),n.getMonth()), o=objetivoDe(n.getFullYear(),n.getMonth());
       openSheet(`<h2>Objetivo de ventas</h2><p class="sub">Para ${n.toLocaleDateString('es-AR',{month:'long',year:'numeric'})}, sin IVA. Sigue valiendo para los meses siguientes hasta que lo cambies. Dejalo vacío para sacarlo.</p>
@@ -1852,6 +1901,7 @@ function productosHtml(c){
 }
 
 const ICO={
+  campana:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   nav:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.7 2.3a1 1 0 0 0-1.05-.23l-18 7a1 1 0 0 0 .1 1.9l7.55 1.73 1.73 7.55a1 1 0 0 0 1.9.1l7-18a1 1 0 0 0-.23-1.05z"/></svg>',
   tel:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
   wa:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2.5C6.5 2.5 2 6.6 2 11.7c0 2.6 1.2 5 3.1 6.7L4.3 21.6l3.7-1.9c1.2.4 2.6.7 4 .7 5.5 0 10-4.1 10-9.2S17.5 2.5 12 2.5z"/></svg>'
@@ -2215,6 +2265,7 @@ async function leerDesdeScript(silent){
     if(!pendR && j.reinicio!=null) S.reinicio = Math.max(Number(j.reinicio)||0, 0);
     if(j.productos){ S.productos=j.productos; S.prodAct=Number(j.prodAct)||0; }
     if(j.ventas){ S.ventas=j.ventas; renderVentas(); }
+    if(Array.isArray(j.recordatorios)) mezclarRecs(j.recordatorios);
     if(j.deudas){
       S.deudas=j.deudas; S.deudasAct=Number(j.deudasAct)||0;
       const cb={}; (j.cobradas||[]).forEach(x=>{ cb[norm(String(x.codigo).trim())+'|'+x.numero]=x.marcada; });
@@ -2249,7 +2300,7 @@ async function syncSheetInner(silent){
   if(S.outbox && S.outbox.length) flushOutbox(true);
   geocodeAll(firstTime);
 }
-document.getElementById('btnSync').onclick = syncSheet;
+document.getElementById('btnRecs').onclick = ()=>openRecs('hoy');
 
 document.getElementById('fileXlsx').addEventListener('change', async e=>{
   const f = e.target.files[0]; e.target.value=''; if(!f) return;
@@ -3157,6 +3208,144 @@ function renderVentas(){
   const b=document.getElementById('vtAct'); if(b) b.onclick=()=>actualizarVentasAhora(false);
 }
 
+/* ============ Recordatorios ============ */
+const TIPOS_REC=['Llamar','WhatsApp','Visitar','Otro'];
+function hoyIso(){ return isoDia(new Date()); }
+function sumarHabil(dias){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+dias); while(!esHabil(d)) d.setDate(d.getDate()+1); return isoDia(d); }
+function fechaLarga(iso){ const d=new Date(iso+'T12:00:00'); return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); }
+function etiquetaFecha(r){
+  const h=hoyIso(), man=isoDia(new Date(Date.now()+864e5));
+  const hora=r.hora?' '+r.hora:'';
+  if(r.estado==='hecho') return {txt:'Hecho'+(r.resuelto?' el '+new Date(r.resuelto+'T12:00:00').toLocaleDateString('es-AR'):''), cls:''};
+  if(r.fecha<h) return {txt:'Atrasado · '+new Date(r.fecha+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+hora, cls:'atr'};
+  if(r.fecha===h) return {txt:'Hoy'+hora, cls:'hoy'};
+  if(r.fecha===man) return {txt:'Mañana'+hora, cls:''};
+  return {txt:fechaLarga(r.fecha)+hora, cls:''};
+}
+function grupoRec(r){ const h=hoyIso(); if(r.estado==='hecho') return 'ant'; return r.fecha<h?'atr':r.fecha===h?'hoy':'prox'; }
+function recsDeCliente(c){ const k=String(c.codigo||'').trim(); return (S.recs||[]).filter(r=>r.estado!=='hecho' && k && r.codigo===k).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)); }
+function renderRecBadge(){
+  const n=(S.recs||[]).filter(r=>r.estado!=='hecho' && r.fecha<=hoyIso()).length;
+  const b=document.getElementById('recBadge'); if(!b) return; b.textContent=n; b.hidden=!n;
+}
+function nuevoIdRec(){ return 'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function guardarRec(r, borrar){
+  r.mod=Date.now();
+  S.recs=(S.recs||[]).filter(x=>x.id!==r.id); if(!borrar) S.recs.push(r);
+  S.recPend=S.recPend||{}; S.recPend[r.id]={rec:r, borrar:!!borrar};
+  save(); renderRecBadge(); enviarRecs();
+}
+let enviandoRecs=false;
+async function enviarRecs(){
+  if(!S.scriptUrl || enviandoRecs) return; const pend=S.recPend||{}; const ids=Object.keys(pend); if(!ids.length) return;
+  enviandoRecs=true;
+  for(const id of ids){ const p=pend[id];
+    try{ const r=await postScript({tipo:'recordatorio', rec:p.rec, borrar:p.borrar}); if(r && r.ok && S.recPend[id] && S.recPend[id].rec.mod===p.rec.mod) delete S.recPend[id]; }
+    catch(e){ break; } }
+  save(); enviandoRecs=false;
+}
+function mezclarRecs(lista){
+  const pend=S.recPend||{}, m={};
+  lista.forEach(r=>{ m[r.id]=r; });
+  Object.keys(pend).forEach(id=>{ if(pend[id].borrar) delete m[id]; else m[id]=pend[id].rec; });
+  S.recs=Object.keys(m).map(k=>m[k]);
+  save(); renderRecBadge(); enviarRecs();
+  if(document.getElementById('recLista')) pintarRecs();
+  avisoRecsDelDia();
+}
+function avisoRecsDelDia(){
+  const h=hoyIso(); if(S.recAvisado===h) return;
+  const n=(S.recs||[]).filter(r=>r.estado!=='hecho' && r.fecha<=h).length; if(!n) return;
+  S.recAvisado=h; save();
+  setTimeout(()=>toast(`Tenés ${n} ${n===1?'recordatorio':'recordatorios'} para hoy. Tocá la campanita.`, 5000), 1200);
+}
+let grupoRecs='hoy';
+function openRecs(grupo){
+  if(grupo) grupoRecs=grupo;
+  openSheet(`<div class="rec-head"><h2>Recordatorios</h2><button class="btn go" id="recMas">+ Nuevo</button></div>
+    <div class="seg recseg" id="recSeg" role="tablist"></div><ul class="recs" id="recLista"></ul>`);
+  document.getElementById('recMas').onclick=()=>openRecForm(null, null, ()=>openRecs());
+  pintarRecs();
+}
+function pintarRecs(){
+  const todos=S.recs||[], cnt={atr:0,hoy:0,prox:0,ant:0}; todos.forEach(r=>cnt[grupoRec(r)]++);
+  const seg=document.getElementById('recSeg'); if(!seg) return;
+  const g=[['atr','Atrasados'],['hoy','Hoy'],['prox','Próximos'],['ant','Anteriores']];
+  seg.innerHTML=g.map(([k,t])=>`<button data-g="${k}" aria-pressed="${grupoRecs===k}">${t}${k!=='ant'&&cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`).join('');
+  seg.onclick=e=>{ const b=e.target.closest('[data-g]'); if(b){ grupoRecs=b.dataset.g; pintarRecs(); } };
+  let l=todos.filter(r=>grupoRec(r)===grupoRecs);
+  l.sort((a,b)=>grupoRecs==='ant' ? String(b.resuelto||b.fecha).localeCompare(String(a.resuelto||a.fecha)) : (a.fecha+(a.hora||'99')).localeCompare(b.fecha+(b.hora||'99')));
+  if(grupoRecs==='ant') l=l.slice(0,60);
+  const vacio={atr:'No hay recordatorios atrasados.',hoy:'No hay recordatorios para hoy.',prox:'No hay recordatorios próximos.',ant:'Todavía no resolviste ningún recordatorio.'}[grupoRecs];
+  const ul=document.getElementById('recLista');
+  ul.innerHTML = l.length ? l.map(r=>{
+    const c=r.codigo ? S.clients.find(x=>String(x.codigo).trim()===r.codigo) : null;
+    const tels=c?telefonos(c):[], et=etiquetaFecha(r);
+    const acc = r.estado==='hecho' ? `<button class="btn small" data-ra="reabrir">Volver a pendiente</button>`
+      : `${tels[0]&&r.tipo!=='Llamar'?`<a class="btn ico wa" href="https://wa.me/${waPhone(tels[0])}" target="_blank" rel="noopener" aria-label="WhatsApp">${ICO.wa}</a>`:''}
+         ${tels[0]&&r.tipo!=='WhatsApp'?`<a class="btn ico tel" href="${telHref(tels[0])}" aria-label="Llamar">${ICO.tel}</a>`:''}
+         <button class="btn go" data-ra="hecho">✓ Hecho</button><button class="btn" data-ra="pos1">Mañana</button><button class="btn" data-ra="pos7">+1 semana</button>`;
+    return `<li class="${grupoRec(r)==='atr'?'atr':grupoRec(r)==='hoy'?'hoy':grupoRec(r)==='ant'?'hecho':''}" data-id="${esc(r.id)}">
+      <div class="r1"><span>${esc(r.tipo||'Otro')}</span><span class="cuando ${et.cls}">${esc(et.txt)}</span></div>
+      <div class="r2" data-ra="editar">${c?`<span class="code">${esc(codeOf(c))}</span>${esc(nomDe(c))}`:r.codigo?esc(r.codigo+' '+(r.cliente||'')):esc(r.texto||'Recordatorio')}</div>
+      ${(c||r.codigo)&&r.texto?`<div class="r3" data-ra="editar">${esc(r.texto)}</div>`:''}
+      <div class="racc">${acc}</div></li>`; }).join('') : `<li style="border-left-color:transparent"><span class="hint">${vacio}</span></li>`;
+  ul.onclick=e=>{ const b=e.target.closest('[data-ra]'); if(!b) return; const li=b.closest('li[data-id]'); const r=(S.recs||[]).find(x=>x.id===li.dataset.id); if(!r) return;
+    const a=b.dataset.ra;
+    if(a==='hecho'){ guardarRec(Object.assign({},r,{estado:'hecho', resuelto:hoyIso()})); toast('Recordatorio resuelto'); pintarRecs(); }
+    if(a==='reabrir'){ guardarRec(Object.assign({},r,{estado:'pendiente', resuelto:''})); pintarRecs(); }
+    if(a==='pos1'||a==='pos7'){ const f=sumarHabil(a==='pos1'?1:7); guardarRec(Object.assign({},r,{fecha:f})); toast('Pospuesto para el '+fechaLarga(f)); pintarRecs(); }
+    if(a==='editar'){ const c=r.codigo?S.clients.find(x=>String(x.codigo).trim()===r.codigo):null; openRecForm(r, c, ()=>openRecs()); }
+  };
+}
+function openRecForm(rec, cli, volver){
+  const nuevo=!rec;
+  const r=rec?Object.assign({},rec):{id:nuevoIdRec(), creado:hoyIso(), tipo:'Llamar', texto:'', fecha:sumarHabil(1), hora:'', estado:'pendiente', codigo:cli?String(cli.codigo||'').trim():'', cliente:cli?nomDe(cli):''};
+  let c=cli || (r.codigo?S.clients.find(x=>String(x.codigo).trim()===r.codigo):null);
+  const atajos=[[1,'Mañana'],[7,'En 1 semana'],[10,'En 10 días'],[15,'En 15 días']];
+  openSheet(`<h2>${nuevo?'Nuevo recordatorio':'Editar recordatorio'}</h2>
+    <label>Cliente</label>
+    <div id="recCli"></div>
+    <label>Tipo</label><div class="chips-sel" id="recTipo">${TIPOS_REC.map(t=>`<button type="button" data-t="${t}" aria-pressed="${r.tipo===t}">${t}</button>`).join('')}</div>
+    <label for="recTxt">Qué</label><textarea id="recTxt" rows="2" placeholder="Ej: ofrecerle la promo de Tekbond">${esc(r.texto)}</textarea>
+    <label>Cuándo</label><div class="chips-sel" id="recCuando">${atajos.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('')}<button type="button" data-d="otra">Elegir fecha</button></div>
+    <input id="recFecha" type="date" value="${r.fecha}" hidden>
+    <p class="rec-fecha" id="recFechaTxt"></p>
+    <label for="recHora">Hora <small>(opcional; si no ponés, el aviso es a las 9:00)</small></label><input id="recHora" type="time" value="${esc(r.hora||'')}">
+    <div class="row"><button class="btn go" id="recOk">Guardar</button><button class="btn" id="recNo">Cancelar</button></div>
+    ${nuevo?'':`<div class="row"><button class="btn small" id="recBorrar" style="color:#c0392b">Borrar recordatorio</button></div>`}`);
+  sheetBody.onclick=null;
+  const pintarCli=()=>{ const box=document.getElementById('recCli');
+    if(c){ box.innerHTML=`<div class="chips-sel"><button type="button" aria-pressed="true" id="recCliSel">${esc(codeOf(c)+' '+nomDe(c))} ✕</button></div>`;
+      document.getElementById('recCliSel').onclick=()=>{ c=null; pintarCli(); }; return; }
+    box.innerHTML=`<input id="recCliQ" type="search" placeholder="Opcional: buscar por nombre o código" autocomplete="off"><ul class="rec-cli-res" id="recCliRes"></ul>`;
+    const q=document.getElementById('recCliQ'), res=document.getElementById('recCliRes');
+    q.oninput=()=>{ const t=norm(q.value.trim()); if(t.length<2){ res.innerHTML=''; return; }
+      const l=S.clients.filter(x=>!x.baja && norm(codeOf(x)+' '+x.nombre+' '+(x.nombreSis||'')+' '+(x.razon||'')).includes(t)).slice(0,8);
+      res.innerHTML=l.map(x=>`<li data-id="${x.id}"><span class="code">${esc(codeOf(x))}</span>${esc(nomDe(x))}</li>`).join(''); };
+    res.onclick=e=>{ const li=e.target.closest('li[data-id]'); if(li){ c=S.clients.find(x=>x.id===li.dataset.id); pintarCli(); } };
+  };
+  pintarCli();
+  const fIn=document.getElementById('recFecha'), fTxt=document.getElementById('recFechaTxt');
+  const pintarFecha=()=>{ fTxt.innerHTML=fIn.value?`Fecha: <b>${fechaLarga(fIn.value)}</b>`:''; };
+  pintarFecha();
+  document.getElementById('recTipo').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; r.tipo=b.dataset.t; document.querySelectorAll('#recTipo button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); };
+  document.getElementById('recCuando').onclick=e=>{ const b=e.target.closest('[data-d]'); if(!b) return;
+    document.querySelectorAll('#recCuando button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    if(b.dataset.d==='otra'){ fIn.hidden=false; try{ fIn.showPicker(); }catch(err){ fIn.focus(); } }
+    else { fIn.hidden=true; fIn.value=sumarHabil(+b.dataset.d); }
+    pintarFecha(); };
+  fIn.onchange=pintarFecha;
+  document.getElementById('recOk').onclick=()=>{
+    const txt=document.getElementById('recTxt').value.trim();
+    if(!txt && !c){ toast('Escribí qué tenés que recordar o elegí un cliente'); return; }
+    if(!fIn.value){ toast('Elegí una fecha'); return; }
+    Object.assign(r,{texto:txt, fecha:fIn.value, hora:document.getElementById('recHora').value||'', codigo:c?String(c.codigo||'').trim():'', cliente:c?nomDe(c):''});
+    guardarRec(r); toast(nuevo?'Recordatorio guardado':'Recordatorio actualizado'); volver(); };
+  document.getElementById('recNo').onclick=()=>volver();
+  const bb=document.getElementById('recBorrar'); if(bb) bb.onclick=()=>{ if(!confirm('¿Borrar este recordatorio?')) return; guardarRec(r, true); toast('Recordatorio borrado'); volver(); };
+}
+
 /* ---- App instalable ---- */
 let avisoInstalar=null;
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
@@ -3401,6 +3590,7 @@ render();
 if(S.track) startTracking(false);
 setTimeout(()=>autoSync(true), 400);
 setTimeout(()=>{ if(!syncing) tareasDeZonas(); }, 6000);
+setTimeout(()=>{ renderRecBadge(); avisoRecsDelDia(); enviarRecs(); }, 1500);
 document.getElementById('nav').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b) cambiarVista(b.dataset.v); };
 renderNavBadge();
 if(S.clients.some(located)) fitZone();

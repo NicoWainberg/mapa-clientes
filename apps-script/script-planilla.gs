@@ -45,7 +45,9 @@ function doGet(e) {
     if (p.accion === 'todo') return out({ ok: true, clientes: leerClientes(ss), visitas: leerVisitas(ss), reinicio: Number(props.getProperty('reinicio') || 0),
       deudas: leerDeudas(ss), cobradas: leerCobradas(ss), deudasAct: Number(props.getProperty('deudasAct') || 0),
       productos: leerResumenProductos(ss), prodAct: Number(props.getProperty('prodAct') || 0), prodPend: Number(props.getProperty('prodPend') || 0),
-      ventas: resumenVentas(ss) });
+      ventas: resumenVentas(ss), recordatorios: leerRecordatorios(ss) });
+    if (p.accion === 'cuenta') { let cal = ''; try { cal = CalendarApp.getDefaultCalendar().getName(); } catch (e) { cal = 'sin permiso: ' + e; }
+      return out({ ok: true, email: Session.getEffectiveUser().getEmail(), calendario: cal }); }
     if (p.accion === 'actualizarDeudas') return out(actualizarDeudas(ss));
     if (p.accion === 'actualizarVentas') return out(actualizarVentas(ss));
     if (p.accion === 'registro') return out({ ok: true, filas: leerVisitas(ss) });
@@ -95,6 +97,7 @@ function doPost(e) {
     if (d.tipo === 'alta') r = alta(ss, d);
     else if (d.tipo === 'cobrada') r = marcarCobrada(ss, d);
     else if (d.tipo === 'objetivo') r = guardarObjetivo(d);
+    else if (d.tipo === 'recordatorio') r = guardarRecordatorio(ss, d.rec || {}, d.borrar);
     else if (d.tipo === 'reinicio') { PropertiesService.getScriptProperties().setProperty('reinicio', String(Number(d.ts) || Date.now())); r = { ok: true }; }
     else if (d.tipo === 'lote') r = { ok: true, res: aplicarLote(ss, d.items || []) };
     else if (d.tipo === 'edicion') r = aplicarLote(ss, [{ orig: d.orig, campos: d.campos }])[0];
@@ -1015,4 +1018,71 @@ function guardarObjetivo(d) {
   if (v > 0) obj[d.mes] = v; else delete obj[d.mes];
   props.setProperty('objetivos', JSON.stringify(obj));
   return { ok: true };
+}
+
+/* ================= Recordatorios ================= */
+// Se guardan en la hoja Recordatorios (oculta) y cada uno pendiente tiene un evento en el Google Calendar
+// de esta cuenta, con aviso a la hora elegida (9:00 si no tiene hora). Al resolverlo o borrarlo, se borra el evento.
+const H_RECS = 'Recordatorios';
+const COLS_RECS = ['ID', 'Creado', 'Fecha', 'Hora', 'Tipo', 'Código', 'Cliente', 'Texto', 'Estado', 'Resuelto', 'Evento', 'Modificado'];
+
+function hojaRecs(ss) {
+  let sh = ss.getSheetByName(H_RECS);
+  if (!sh) {
+    sh = ss.insertSheet(H_RECS, ss.getSheets().length);
+    sh.getRange('A:L').setNumberFormat('@');
+    sh.getRange(1, 1, 1, COLS_RECS.length).setValues([COLS_RECS]).setFontWeight('bold').setBackground('#14313a').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.hideSheet();
+  }
+  return sh;
+}
+
+function leerRecordatorios(ss) {
+  const sh = ss.getSheetByName(H_RECS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, COLS_RECS.length).getDisplayValues().filter(f => f[0]).map(f => ({
+    id: f[0], creado: f[1], fecha: f[2], hora: f[3], tipo: f[4], codigo: f[5], cliente: f[6], texto: f[7], estado: f[8] || 'pendiente', resuelto: f[9], mod: Number(f[11]) || 0
+  }));
+}
+
+function guardarRecordatorio(ss, rec, borrar) {
+  if (!rec.id) return { ok: false, error: 'Falta el id' };
+  const sh = hojaRecs(ss);
+  const n = sh.getLastRow() - 1;
+  const filas = n > 0 ? sh.getRange(2, 1, n, COLS_RECS.length).getValues() : [];
+  const i = filas.findIndex(f => String(f[0]) === String(rec.id));
+  const previo = i >= 0 ? filas[i] : null;
+  // Si en la planilla hay una versión más nueva (otro equipo), no se pisa
+  if (previo && Number(previo[11]) > Number(rec.mod || 0)) return { ok: true, ignorado: true };
+  let evento = previo ? String(previo[10] || '') : '';
+  // Calendario: se borra el evento anterior y, si sigue pendiente, se crea de nuevo con los datos actuales
+  try {
+    const cal = CalendarApp.getDefaultCalendar();
+    if (evento) { try { const ev = cal.getEventById(evento); if (ev) ev.deleteEvent(); } catch (e) {} evento = ''; }
+    if (!borrar && (rec.estado || 'pendiente') === 'pendiente' && /^\d{4}-\d{2}-\d{2}$/.test(rec.fecha || '')) {
+      const p = rec.fecha.split('-').map(Number), h = String(rec.hora || '09:00').split(':').map(Number);
+      const ini = new Date(p[0], p[1] - 1, p[2], h[0] || 9, h[1] || 0), fin = new Date(ini.getTime() + 15 * 60000);
+      const tipo = rec.tipo && rec.tipo !== 'Otro' ? rec.tipo + ' · ' : '';
+      const cli = rec.codigo ? rec.codigo + ' ' + (rec.cliente || '') + ': ' : '';
+      const ev = cal.createEvent('🔔 ' + tipo + cli + (rec.texto || 'Recordatorio'), ini, fin, { description: 'Recordatorio de la app Mapa de clientes' });
+      ev.removeAllReminders(); ev.addPopupReminder(0);
+      evento = ev.getId();
+    }
+  } catch (e) { Logger.log('Calendario: ' + e); }
+  if (borrar) {
+    if (i >= 0) sh.deleteRow(i + 2);
+    return { ok: true };
+  }
+  const fila = [String(rec.id), rec.creado || '', rec.fecha || '', rec.hora || '', rec.tipo || '', rec.codigo || '', rec.cliente || '', rec.texto || '',
+    rec.estado || 'pendiente', rec.resuelto || '', evento, String(rec.mod || Date.now())];
+  if (i >= 0) sh.getRange(i + 2, 1, 1, COLS_RECS.length).setValues([fila]);
+  else sh.getRange(sh.getLastRow() + 1, 1, 1, COLS_RECS.length).setValues([fila]);
+  return { ok: true };
+}
+
+// Ejecutar una vez desde el editor para dar permiso de Calendar y ver en qué cuenta se crean los eventos
+function probarCalendario() {
+  const cal = CalendarApp.getDefaultCalendar();
+  Logger.log('Los recordatorios se van a crear en el calendario "' + cal.getName() + '" de ' + Session.getEffectiveUser().getEmail());
 }
