@@ -772,6 +772,10 @@ ul.recs .racc .btn.ico{width:44px;padding:0}
 
 /* Pines */
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+html.liviano .pin{box-shadow:none}
+html.liviano .lbl{box-shadow:none;border:1px solid rgba(0,0,0,.18);border-left:4px solid var(--c)}
+html.liviano .chip, html.liviano .fab, html.liviano #bar{box-shadow:none}
+html.liviano .leaflet-marker-icon{will-change:auto}
 .pin span{transform:rotate(45deg);color:#fff;font-family:var(--cond);font-weight:700;font-size:15px;line-height:1}
 .pin.dim{width:14px;height:14px;border-radius:50%;transform:none;opacity:.55;border-width:1.5px}
 .pin.dim span{display:none}
@@ -1106,11 +1110,17 @@ const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-
 const zoneColor = z => z == null ? '#56707a' : COLORS[z % COLORS.length];
 
 /* ============ Mapa ============ */
-const map = L.map('map',{zoomControl:false, attributionControl:true, rotate:true, touchRotate:true, shiftKeyRotate:true, rotateControl:false, bearing:0}).setView([-34.61,-58.44],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+// Modo liviano (por equipo): menos animaciones y sombras para celulares o tablets con menos potencia.
+// Si nunca se eligió, se activa solo en equipos con pocos núcleos o Chrome viejo.
+const LIVIANO = (()=>{ try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d && typeof d.liviano==='boolean') return d.liviano; }catch(e){}
+  const v=+(String(navigator.userAgent).match(/Chrome\/(\d+)/)||[0,999])[1]; return (navigator.hardwareConcurrency||8)<=4 || v<90; })();
+if(LIVIANO) document.documentElement.classList.add('liviano');
+const map = L.map('map',Object.assign({zoomControl:false, attributionControl:true, rotate:true, touchRotate:true, shiftKeyRotate:true, rotateControl:false, bearing:0},
+  LIVIANO?{markerZoomAnimation:false, fadeAnimation:false}:{})).setView([-34.61,-58.44],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',Object.assign({
   maxZoom:19,
   attribution:'&copy; OpenStreetMap'
-}).addTo(map);
+}, LIVIANO?{updateWhenZooming:false, keepBuffer:1}:{})).addTo(map);
 const layer = L.layerGroup().addTo(map);
 // Brújula: aparece al girar el mapa; tocándola vuelve al norte
 const northBtn = document.getElementById('btnNorth');
@@ -1126,7 +1136,7 @@ let meMarker = null;
 const markers = new Map();
 
 let lastZoomLbl = null;
-map.on('zoomend', ()=>{ const z=map.getZoom()>=15; if(z!==lastZoomLbl){ lastZoomLbl=z; render(); } });
+map.on('zoomend', ()=>{ const z=map.getZoom()>=(LIVIANO?16:15); if(z!==lastZoomLbl){ lastZoomLbl=z; render(); } });
 map.on('click', e => {
   if(marcaDir && !UI.moving){ quitarMarcaDir(); }
   if(UI.picking){ const f=UI.picking; UI.picking=null; hideBanner(); f(e.latlng); return; }
@@ -1423,11 +1433,20 @@ function currentRoute(){
   }
   return routeOrder(pend);
 }
+// Punto rojo de deuda: se calcula una vez y se guarda hasta que cambian las deudas, las marcas o el día
+let cacheDeuda={k:'', m:new Map()};
+function tieneDeudaVencida(c){
+  const k=(S.deudasAct||0)+'|'+Object.keys(S.cobradas||{}).length+'|'+minimoCob()+'|'+new Date().toDateString();
+  if(cacheDeuda.k!==k) cacheDeuda={k, m:new Map()};
+  const id=c.id+'|'+(c.plazo||'');
+  if(!cacheDeuda.m.has(id)){ const d=deudaDe(c); cacheDeuda.m.set(id, !!(d&&d.vencido>0&&d.saldoNeto>=minimoCob())); }
+  return cacheDeuda.m.get(id);
+}
+const firmas = new Map();
 function render(){
-  layer.clearLayers(); markers.clear();
   const route = currentRoute(); const pos = new Map(route.map((c,i)=>[c.id,i+1]));
-  const zoomLabels = map.getZoom()>=15;
-  const seen = new Map();
+  const zoomLabels = map.getZoom()>=(LIVIANO?16:15);
+  const seen = new Map(), vivos = new Set();
   visibleClients().forEach(c=>{
     const inZone = UI.zone==='all' || c.zona===UI.zone;
     const v = isVisited(c);
@@ -1443,16 +1462,23 @@ function render(){
     const col = v ? '#9aa7ab' : zoneColor(c.zona);
     const html = dim
       ? `<div class="${cls}" style="--c:${col}"><span></span></div>`
-      : `<div class="pw"><div class="${cls}" style="--c:${col}"><span>${label}</span></div>${(d=>d&&d.vencido>0&&d.saldoNeto>=minimoCob())(deudaDe(c))?'<i class="dbt" title="Deuda vencida"></i>':''}${c.geoDudosa?'<i class="dud" title="Ubicación a revisar">?</i>':''}${showLbl?`<div class="lbl" style="--c:${col}"><b style="color:${col}">${esc(codeOf(c))}</b>${esc(nomDe(c))}</div>`:''}</div>`;
-    const icon = L.divIcon({className:'', html, iconSize: dim?[14,14]:[30,30], iconAnchor: dim?[7,7]:[4,30]});
+      : `<div class="pw"><div class="${cls}" style="--c:${col}"><span>${label}</span></div>${tieneDeudaVencida(c)?'<i class="dbt" title="Deuda vencida"></i>':''}${c.geoDudosa?'<i class="dud" title="Ubicación a revisar">?</i>':''}${showLbl?`<div class="lbl" style="--c:${col}"><b style="color:${col}">${esc(codeOf(c))}</b>${esc(nomDe(c))}</div>`:''}</div>`;
     // Separar pines con la misma dirección
     const key = c.lat.toFixed(5)+','+c.lng.toFixed(5); const n = seen.get(key)||0; seen.set(key,n+1);
     const ll = n ? [c.lat+Math.sin(n*2.1)*0.00013*Math.ceil(n/3+0.01), c.lng+Math.cos(n*2.1)*0.00016*Math.ceil(n/3+0.01)] : [c.lat,c.lng];
-    const m = L.marker(ll,{icon, draggable: UI.moving===c.id, zIndexOffset: inZone?(UI.selected===c.id?1000:500):0, keyboard:true, title:codeOf(c)+' '+nomDe(c)});
-    m.on('click', ()=>{ if(UI.placing||UI.moving) return; openClient(c.id); });
-    if(UI.moving===c.id) m.on('dragend', ev=>{ const p=ev.target.getLatLng(); c.lat=p.lat; c.lng=p.lng; delete c.geoDudosa; delete c.geoNota; queueCampos(c, geoCampos(c)); save(); });
-    m.addTo(layer); markers.set(c.id,m);
+    const arr = UI.moving===c.id, zi = inZone?(UI.selected===c.id?1000:500):0, tit = codeOf(c)+' '+nomDe(c);
+    const firma = html+'|'+ll[0]+','+ll[1]+'|'+arr+'|'+zi+'|'+tit;
+    vivos.add(c.id);
+    if(markers.has(c.id) && firmas.get(c.id)===firma) return; // sin cambios: se deja como está
+    if(markers.has(c.id)) layer.removeLayer(markers.get(c.id));
+    const id = c.id;
+    const icon = L.divIcon({className:'', html, iconSize: dim?[14,14]:[30,30], iconAnchor: dim?[7,7]:[4,30]});
+    const m = L.marker(ll,{icon, draggable: arr, zIndexOffset: zi, keyboard:true, title:tit});
+    m.on('click', ()=>{ if(UI.placing||UI.moving) return; openClient(id); });
+    if(arr) m.on('dragend', ev=>{ const cc=S.clients.find(x=>x.id===id); if(!cc) return; const p=ev.target.getLatLng(); cc.lat=p.lat; cc.lng=p.lng; delete cc.geoDudosa; delete cc.geoNota; queueCampos(cc, geoCampos(cc)); save(); firmas.delete(id); });
+    m.addTo(layer); markers.set(id,m); firmas.set(id,firma);
   });
+  markers.forEach((m,id)=>{ if(!vivos.has(id)){ layer.removeLayer(m); markers.delete(id); firmas.delete(id); } });
   renderTop();
 }
 function visitedToday(){
@@ -1714,6 +1740,7 @@ function openMenu(){
     <button data-m="visited">${S.showVisited?'Ocultar':'Mostrar'} visitados</button>
     ${estaInstalada()?'':'<button data-m="instalar">Instalar como app <small>ícono propio y pantalla completa</small></button>'}
     ${conectado()?'<button data-m="calrec">Recordatorios en Google Calendar <small>ver cuenta</small></button>':''}
+    <button data-m="liviano">Modo liviano en este equipo <small>${LIVIANO?'activado':'desactivado'}</small></button>
     <button data-m="objetivo">Objetivo de ventas del mes <small>${(()=>{ const n=new Date(), o=objetivoDe(n.getFullYear(),n.getMonth()); return o?plata(o):'sin cargar'; })()}</small></button>
     <button data-m="cobmin">Cobranzas: deuda mínima a mostrar <small>${plata(minimoCob())}</small></button>
     <button data-m="ruta">Ruta y horarios <small>${cfgRuta().casa?'casa cargada':'cargar mi casa'}</small></button>
@@ -1740,6 +1767,13 @@ function openMenu(){
     if(m==='zones') openZoneForm();
     if(m==='ruta') openAjustesRuta();
     if(m==='instalar') instalarApp();
+    if(m==='liviano'){
+      openSheet(`<h2>Modo liviano</h2><p class="sub">Para celulares o tablets con menos potencia: saca sombras y animaciones del mapa, y muestra los nombres de los clientes recién con más zoom. Solo cambia en este equipo.</p>
+        <div class="row"><button class="btn go" id="livOn">${LIVIANO?'Dejarlo activado':'Activar'}</button><button class="btn" id="livOff">${LIVIANO?'Desactivar':'Dejarlo desactivado'}</button></div>`);
+      const aplicar=v=>{ if(v===LIVIANO){ openMenu(); return; } S.liviano=v; save(); toast('Aplicando…'); setTimeout(()=>location.reload(), 400); };
+      document.getElementById('livOn').onclick=()=>aplicar(true);
+      document.getElementById('livOff').onclick=()=>aplicar(false);
+    }
     if(m==='calrec'){
       openSheet(`<h2>Google Calendar</h2><p class="sub" id="calInfo">Consultando…</p><div class="row"><button class="btn" id="calVolver">Volver</button></div>`);
       document.getElementById('calVolver').onclick=()=>openMenu();
