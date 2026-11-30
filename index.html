@@ -809,6 +809,7 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px sol
 .me{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25)}
 
 /* Hoja inferior */
+#sheetBody > .atras{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--ink-2);font:inherit;font-size:15px;font-weight:700;padding:2px 8px 6px 0;margin:-4px 0 2px -4px;cursor:pointer}
 #sheet{position:fixed;left:0;right:0;bottom:calc(58px + var(--safe-b));z-index:600;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(10,30,36,.25);max-height:calc(80vh - 58px);display:flex;flex-direction:column;transform:translateY(calc(100% + 90px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 #sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
 #sheet .grip{width:42px;height:5px;background:var(--line);border-radius:5px;margin:8px auto 2px;flex:none}
@@ -1531,7 +1532,45 @@ function fitZone(){
 
 /* ============ Hoja inferior ============ */
 const sheet = document.getElementById('sheet'), sheetBody = document.getElementById('sheetBody');
-function openSheet(html){ sheetBody.innerHTML = html; sheetBody.scrollTop=0; sheetBody.dataset.ficha=''; sheet.classList.add('open'); }
+/* ---- Navegación hacia atrás dentro de la hoja (botón "Volver" y botón atrás del celular) ---- */
+// Cada pantalla que se abre encima de otra guarda la anterior tal cual estaba (con su posición), para volver a ella.
+const pilaHojas=[]; let navVolviendo=false, ignorarPop=false;
+function claveHoja(raiz, ficha){ if(ficha) return 'f:'+ficha; const h=raiz.querySelector('h2'); return h?'t:'+h.textContent.trim():''; }
+function openSheet(html){
+  if(sheet.classList.contains('open') && sheetBody.firstChild && !navVolviendo){
+    const key=claveHoja(sheetBody, sheetBody.dataset.ficha);
+    const frag=document.createDocumentFragment(); while(sheetBody.firstChild) frag.appendChild(sheetBody.firstChild);
+    pilaHojas.push({frag, key, onclick:sheetBody.onclick, ficha:sheetBody.dataset.ficha||'', y:sheetBody.scrollTop});
+    if(pilaHojas.length>25) pilaHojas.shift();
+  } else if(!sheet.classList.contains('open')) pilaHojas.length=0;
+  sheetBody.innerHTML = html; sheetBody.scrollTop=0; sheetBody.dataset.ficha=''; sheet.classList.add('open');
+  asegurarHistorial();
+  // Si se vuelve a abrir una pantalla que ya estaba en el camino (por ejemplo la ficha después de Editar), se recorta el camino
+  Promise.resolve().then(()=>{ const k=claveHoja(sheetBody, sheetBody.dataset.ficha); if(k){ const i=pilaHojas.findIndex(e=>e.key===k); if(i>=0) pilaHojas.length=i; } pintarAtras(); });
+}
+function pintarAtras(){
+  sheetBody.querySelectorAll(':scope > .atras').forEach(b=>b.remove());
+  if(!pilaHojas.length || !sheet.classList.contains('open')) return;
+  const b=document.createElement('button'); b.type='button'; b.className='atras'; b.setAttribute('aria-label','Volver');
+  b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>Volver';
+  b.onclick=e=>{ e.stopPropagation(); volverHoja(); };
+  sheetBody.prepend(b);
+}
+function volverHoja(){
+  const e=pilaHojas.pop(); if(!e){ closeSheet(); return; }
+  sheetBody.innerHTML=''; sheetBody.appendChild(e.frag);
+  sheetBody.onclick=e.onclick; sheetBody.dataset.ficha=e.ficha;
+  const sel=e.ficha||null; if(UI.selected!==sel){ UI.selected=sel; render(); }
+  if(e.ficha){ navVolviendo=true; try{ refrescarFichaAbierta(); } finally{ navVolviendo=false; } }
+  sheetBody.scrollTop=e.y; pintarAtras();
+}
+function asegurarHistorial(){ try{ if(!(history.state && history.state.app)) history.pushState({app:1},''); }catch(e){} }
+window.addEventListener('popstate', ()=>{
+  if(ignorarPop){ ignorarPop=false; return; }
+  if(sheet.classList.contains('open')){ if(pilaHojas.length) volverHoja(); else closeSheet(true); }
+  else if(UI.vista && UI.vista!=='mapa') cambiarVista('mapa');
+  if(sheet.classList.contains('open') || (UI.vista && UI.vista!=='mapa')) asegurarHistorial();
+});
 // Actualiza la ficha abierta con los datos nuevos sin moverte: misma pestaña, mismo lugar y sin recentrar el mapa.
 // Solo si lo que está en pantalla es la ficha (no Editar, Mover, etc.) y no estás escribiendo nada.
 function refrescarFichaAbierta(){
@@ -1545,7 +1584,8 @@ function refrescarFichaAbierta(){
   sheetBody.scrollTop=y;
   const det2=sheetBody.querySelector('details.comp-cerr'); if(det2 && abierto) det2.open=true;
 }
-function closeSheet(){ sheet.classList.remove('open'); if(UI.selected){ UI.selected=null; render(); } }
+function closeSheet(desdeAtras){ pilaHojas.length=0; sheet.classList.remove('open'); if(UI.selected){ UI.selected=null; render(); }
+  if(!desdeAtras && (!UI.vista || UI.vista==='mapa')){ try{ if(history.state && history.state.app){ ignorarPop=true; history.back(); } }catch(e){} } }
 let touchY=null;
 sheet.querySelector('.grip').addEventListener('click', ()=>{ if(!UI.preview) closeSheet(); });
 sheet.addEventListener('touchstart',e=>{ if(sheetBody.scrollTop<=0) touchY=e.touches[0].clientY; },{passive:true});
@@ -1746,7 +1786,6 @@ function openMenu(){
     ${watchId!=null?'<button data-m="stoptrack">Dejar de seguir mi ubicación</button>':''}
     <button data-m="visited">${S.showVisited?'Ocultar':'Mostrar'} visitados</button>
     ${estaInstalada()?'':'<button data-m="instalar">Instalar como app <small>ícono propio y pantalla completa</small></button>'}
-    ${conectado()?'<button data-m="calrec">Recordatorios en Google Calendar <small>ver cuenta</small></button>':''}
     <button data-m="liviano">Modo liviano en este equipo <small>${LIVIANO?'activado':'desactivado'}</small></button>
     <button data-m="objetivo">Objetivo de ventas del mes <small>${(()=>{ const n=new Date(), o=objetivoDe(n.getFullYear(),n.getMonth()); return o?plata(o):'sin cargar'; })()}</small></button>
     <button data-m="cobmin">Cobranzas: deuda mínima a mostrar <small>${plata(minimoCob())}</small></button>
@@ -2685,13 +2724,11 @@ async function openHistorial(){
 function openHistDia(f){
   const filas = (UI.hist||[]).filter(r=>r.fecha===f).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
   const d = new Date(fechaTs(f));
-  let h = `<div class="row" style="margin-top:0"><button class="btn small" id="histBack">← Volver</button></div>
-  <h2>${fechaTs(f)?DIAS[d.getDay()].replace(/^./,x=>x.toUpperCase())+' '+esc(f):'Visitas anteriores'}</h2><p class="sub">${filas.length} ${filas.length===1?'visita':'visitas'}</p><ul class="list">`;
+  let h = `<h2>${fechaTs(f)?DIAS[d.getDay()].replace(/^./,x=>x.toUpperCase())+' '+esc(f):'Visitas anteriores'}</h2><p class="sub">${filas.length} ${filas.length===1?'visita':'visitas'}</p><ul class="list">`;
   h += filas.map((r,i)=>{ const c = S.clients.find(x=>regMatch(r,x));
     return `<li style="--c:${r.zona&&c?zoneColor(+r.zona-1):'#56707a'}" ${c?`data-id="${c.id}"`:''}><span class="num">${esc(r.zona||'·')}</span><span class="txt"><b><span class="code">${esc(r.codigo||'S/C')}</span>${esc(r.nombre)}</b><small>${esc(r.hora||'')}${r.resumen?' | '+esc(r.resumen):''}</small></span></li>`; }).join('');
   h += `</ul>`;
   openSheet(h);
-  document.getElementById('histBack').onclick = openHistorial;
   sheetBody.onclick = e=>{ const li=e.target.closest('li[data-id]'); if(li) openClient(li.dataset.id); };
 }
 
@@ -3195,6 +3232,7 @@ function cambiarVista(v){
   document.body.classList.toggle('vista-cob', v==='cob');
   document.body.classList.toggle('vista-ventas', v==='ventas');
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current', b.dataset.v===v ? 'page' : 'false'));
+  if(v!=='mapa') asegurarHistorial();
   if(v==='cob'){ closeSheet(); renderCob(); }
   else if(v==='ventas'){ closeSheet(); renderVentas(); if(!S.ventas || Date.now()-(S.ventas.act||0)>10*60*1000) actualizarVentasAhora(true); }
   else setTimeout(()=>map.invalidateSize(), 50);
