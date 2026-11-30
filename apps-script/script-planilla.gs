@@ -42,7 +42,7 @@ function doGet(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     estructura(ss);
     const props = PropertiesService.getScriptProperties();
-    if (p.accion === 'todo') return out({ ok: true, clientes: leerClientes(ss), visitas: leerVisitas(ss), reinicio: Number(props.getProperty('reinicio') || 0),
+    if (p.accion === 'todo') return out({ ok: true, clientes: leerClientes(ss), visitas: leerVisitas(ss), reinicio: Number(props.getProperty('reinicio') || 0), reinicioAuto: props.getProperty('reinicioAuto') !== '0',
       deudas: leerDeudas(ss), cobradas: leerCobradas(ss), deudasAct: Number(props.getProperty('deudasAct') || 0),
       productos: leerResumenProductos(ss), prodAct: Number(props.getProperty('prodAct') || 0), prodPend: Number(props.getProperty('prodPend') || 0),
       ventas: resumenVentas(ss), recordatorios: leerRecordatorios(ss) });
@@ -98,7 +98,8 @@ function doPost(e) {
     else if (d.tipo === 'cobrada') r = marcarCobrada(ss, d);
     else if (d.tipo === 'objetivo') r = guardarObjetivo(d);
     else if (d.tipo === 'recordatorio') r = guardarRecordatorio(ss, d.rec || {}, d.borrar);
-    else if (d.tipo === 'reinicio') { PropertiesService.getScriptProperties().setProperty('reinicio', String(Number(d.ts) || Date.now())); r = { ok: true }; }
+    else if (d.tipo === 'reinicio') { const pr = PropertiesService.getScriptProperties(); pr.setProperty('reinicio', String(Number(d.ts) || Date.now()));
+      if (d.auto != null) pr.setProperty('reinicioAuto', d.auto ? '1' : '0'); r = { ok: true }; }
     else if (d.tipo === 'lote') r = { ok: true, res: aplicarLote(ss, d.items || []) };
     else if (d.tipo === 'edicion') r = aplicarLote(ss, [{ orig: d.orig, campos: d.campos }])[0];
     else if (d.tipo === 'registro_lote') { (d.items || []).forEach(it => registrar(ss, it)); r = { ok: true }; }

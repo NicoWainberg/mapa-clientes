@@ -1099,7 +1099,13 @@ let UI = {zone:'all', me:null, routeFrom:null, selected:null, placing:null, movi
 function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.clients)) S = Object.assign(S,d); }catch(e){} }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('No se pudo guardar en este navegador'); } }
 const monthKey = (d=new Date()) => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-const isVisited = c => c.visitado === monthKey();
+// Ciclo de visitas: en automático empieza el día 1 de cada mes (o en el último reinicio manual de ese mes);
+// en manual sigue hasta que toques "Reiniciar visitas", aunque cambie el mes.
+const inicioMes = () => { const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+function inicioCiclo(){ const r=Math.floor((S.reinicio||0)/60000)*60000; return S.reinicioAuto===false ? (r||inicioMes()) : Math.max(r, inicioMes()); }
+let _ciclo={k:'',v:''};
+function cicloKey(){ const k=(S.reinicio||0)+'|'+(S.reinicioAuto!==false)+'|'+monthKey(); if(_ciclo.k!==k) _ciclo={k, v:monthKey(new Date(inicioCiclo()))}; return _ciclo.v; }
+const isVisited = c => c.visitado === cicloKey();
 const located = c => typeof c.lat === 'number' && typeof c.lng === 'number';
 const active = c => !c.baja;
 const conectado = () => !!(S.scriptUrl || S.sheetUrl);
@@ -1495,8 +1501,9 @@ function renderTop(){
   const act = S.clients.filter(active);
   const total = act.length, done = act.filter(isVisited).length;
   renderRecBadge();
-  const mes = new Date().toLocaleDateString('es-AR',{month:'long'});
-  document.getElementById('monthLbl').textContent = total ? 'Visitas de '+mes : 'Mapa de clientes';
+  const ini=new Date(inicioCiclo()), mes = ini.toLocaleDateString('es-AR',{month:'long'});
+  const tit = S.reinicioAuto===false ? (ini.getDate()===1 ? 'Visitas desde el 1/'+(ini.getMonth()+1) : 'Visitas desde el '+ini.getDate()+'/'+(ini.getMonth()+1)) : 'Visitas de '+mes;
+  document.getElementById('monthLbl').textContent = total ? tit : 'Mapa de clientes';
   document.getElementById('progLbl').textContent = total ? `${done} de ${total} visitados` : 'Cargá tu Excel para empezar';
   document.querySelector('#progbar i').style.width = total ? (done/total*100)+'%' : '0';
   renderDay(total>0);
@@ -1641,7 +1648,7 @@ function regMatch(r,c){ const k=String(c.codigo||'').trim(); return (k && !/^s\s
 // Marca la visita y la anota en el registro (local y planilla)
 function markVisited(c, resumen){
   const nuevo = !isVisited(c);
-  if(nuevo){ c.visitado=monthKey(); c.visitFecha=Date.now(); }
+  if(nuevo){ c.visitado=cicloKey(); c.visitFecha=Date.now(); }
   const fecha = fechaDe(c.visitFecha);
   S.registro = S.registro||[];
   let r = S.registro.find(x=>x.fecha===fecha && regMatch(x,c));
@@ -1745,7 +1752,8 @@ function openMenu(){
     <button data-m="cobmin">Cobranzas: deuda mínima a mostrar <small>${plata(minimoCob())}</small></button>
     <button data-m="ruta">Ruta y horarios <small>${cfgRuta().casa?'casa cargada':'cargar mi casa'}</small></button>
     <button data-m="zones">Recalcular días <small>${S.minZona||8} a ${S.maxZona||12} clientes por día</small></button>
-    <button data-m="reset">Reiniciar visitas del mes</button>
+    <button data-m="modoReinicio">Reinicio de visitas <small>${S.reinicioAuto===false?'manual (cuando vos decidas)':'automático el día 1'}</small></button>
+    <button data-m="reset">Reiniciar visitas ahora</button>
     <button data-m="export">Descargar respaldo</button>
     <button data-m="restore">Restaurar respaldo</button>
     <button data-m="wipe" style="color:var(--warn)">Borrar todos los clientes</button>
@@ -1806,11 +1814,27 @@ function openMenu(){
       document.getElementById('cminOk').onclick=()=>{ const v=parseInt(document.getElementById('cmin').value,10); S.cobMin=isNaN(v)||v<0?0:v; save(); toast('Guardado'); renderCob(); openMenu(); };
       document.getElementById('cminNo').onclick=()=>openMenu();
     }
+    if(m==='modoReinicio'){
+      const manual=S.reinicioAuto===false;
+      openSheet(`<h2>Reinicio de visitas</h2>
+        <p class="sub"><b>Automático:</b> el día 1 de cada mes todos los clientes vuelven a pendientes.<br><b>Manual:</b> las visitas siguen marcadas aunque cambie el mes, hasta que toques <b>Reiniciar visitas ahora</b> en Ajustes. Se aplica en todos tus equipos.</p>
+        <div class="chips-sel" id="modoRe"><button type="button" data-v="auto" aria-pressed="${!manual}">Automático el día 1</button><button type="button" data-v="manual" aria-pressed="${manual}">Manual</button></div>
+        <div class="row"><button class="btn" id="modoVolver">Volver</button></div>`);
+      document.getElementById('modoVolver').onclick=()=>openMenu();
+      document.getElementById('modoRe').onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return;
+        const auto=b.dataset.v==='auto'; if(auto===(S.reinicioAuto!==false)){ openMenu(); return; }
+        const corte=inicioCiclo(); // se conserva el ciclo actual tal como está
+        S.reinicioAuto=auto; S.reinicio=auto ? (S.reinicio||0) : corte;
+        S.outbox=(S.outbox||[]).filter(o=>o.tipo!=='reinicio');
+        S.outbox.push({id:uid(), tipo:'reinicio', ts:S.reinicio||0, auto});
+        save(); render(); renderTop(); if(S.scriptUrl) flushOutbox(true);
+        toast(auto?'Reinicio automático el día 1':'Reinicio manual: las visitas siguen hasta que las reinicies vos', 4500); openMenu(); };
+    }
     if(m==='reset' && confirm('¿Volver a mostrar todos los clientes como pendientes? El historial de visitas no se borra.')){
       S.reinicio = Date.now();
       S.outbox = S.outbox||[];
       S.outbox = S.outbox.filter(o=>o.tipo!=='reinicio');
-      S.outbox.push({id:uid(), tipo:'reinicio', ts:S.reinicio});
+      S.outbox.push({id:uid(), tipo:'reinicio', ts:S.reinicio, auto:S.reinicioAuto!==false});
       S.clients.forEach(c=>{c.visitado=null;c.visitFecha=null;});
       save(); render(); closeSheet(); toast('Visitas reiniciadas'); if(S.scriptUrl) flushOutbox(true);
     }
@@ -2211,9 +2235,8 @@ function sheetCsvUrls(u){
 }
 function tsRegistro(r){ const t=fechaTs(r.fecha); const hm=String(r.hora||'').match(/(\d{1,2}):(\d{2})/); return t + (hm ? (+hm[1]*60 + +hm[2])*60000 : 0); }
 function applyRegistro(filas){
-  const now=new Date(), mk=monthKey();
-  const corte = Math.floor((S.reinicio||0)/60000)*60000;
-  const mes = filas.filter(r=>{ const t=fechaTs(r.fecha); if(!t) return false; const d=new Date(t); return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && tsRegistro(r)>=corte; });
+  const mk=cicloKey(), corte=inicioCiclo();
+  const mes = filas.filter(r=>{ const t=fechaTs(r.fecha); if(!t) return false; return tsRegistro(r)>=corte; });
   S.outbox = S.outbox||[];
   // Primera vez: subir las visitas del mes que este dispositivo tenía y la planilla no
   if(!S.visitasMigradas){
@@ -2297,6 +2320,7 @@ async function leerDesdeScript(silent){
     const visitas = j.visitas||[];
     const pendR = (S.outbox||[]).some(o=>o.tipo==='reinicio');
     if(!pendR && j.reinicio!=null) S.reinicio = Math.max(Number(j.reinicio)||0, 0);
+    if(!pendR && typeof j.reinicioAuto==='boolean') S.reinicioAuto = j.reinicioAuto;
     if(j.productos){ S.productos=j.productos; S.prodAct=Number(j.prodAct)||0; }
     if(j.ventas){ S.ventas=j.ventas; renderVentas(); }
     if(Array.isArray(j.recordatorios)) mezclarRecs(j.recordatorios);
