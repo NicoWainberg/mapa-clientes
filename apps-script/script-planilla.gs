@@ -1021,13 +1021,17 @@ function actualizarVentas(ss) {
 // Total vendido por día, para que la app calcule el mes, el promedio y la comparación
 function resumenVentas(ss) {
   const props = PropertiesService.getScriptProperties();
-  const sh = ss.getSheetByName(H_PEDIDOS), dias = {};
+  const sh = ss.getSheetByName(H_PEDIDOS), dias = {}, cli = {};
+  const lim = Utilities.formatDate(new Date(Date.now() - 45 * 864e5), TZ_AR, 'yyyy-MM-dd');
   if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, COLS_PEDIDOS.length).getValues().forEach(f => {
     const k = f[1] instanceof Date ? Utilities.formatDate(f[1], TZ_AR, 'yyyy-MM-dd') : String(f[1]);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(k)) dias[k] = Math.round(((dias[k] || 0) + (Number(f[5]) || 0)) * 100) / 100;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    dias[k] = Math.round(((dias[k] || 0) + (Number(f[5]) || 0)) * 100) / 100;
+    // clientes con pedido confirmado por día (últimos 45 días), para el resumen CV / VV / OV
+    if (k >= lim) { const c = String(f[3]).trim(); const l = cli[k] = cli[k] || []; if (c && l.indexOf(c) < 0) l.push(c); }
   });
   let obj = {}; try { obj = JSON.parse(props.getProperty('objetivos') || '{}'); } catch (e) {}
-  return { dias: dias, desde: props.getProperty('ventasDesde') || '', act: Number(props.getProperty('ventasAct') || 0), objetivos: obj };
+  return { dias: dias, cli: cli, desde: props.getProperty('ventasDesde') || '', act: Number(props.getProperty('ventasAct') || 0), objetivos: obj };
 }
 
 function guardarObjetivo(d) {
