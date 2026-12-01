@@ -31,7 +31,7 @@ const COLS_CLIENTES = ['Código', 'Nombre', 'Nombre en sistema', 'Razón social'
 const CAMPO_COL = { codigo: 'codigo', nombre: 'nombre', nombreSis: 'nombre en sistema', razon: 'razon social', direccion: 'direccion', localidad: 'localidad', partido: 'partido', telefono: 'telefono', contacto: 'contacto', rubro: 'rubro', notas: 'comentarios', horario: 'horario', plazo: 'plazo de pago', medio: 'medio de pago', zona: 'zona', estado: 'estado' };
 const H_DEUDAS = 'Deudas', H_COBRADAS = 'Cobradas';
 const SISTEMA = 'https://tresgeventas.com.ar';
-const COLS_VISITAS = ['Fecha', 'Hora', 'Código', 'Nombre', 'Dirección', 'Zona', 'Resumen'];
+const COLS_VISITAS = ['Fecha', 'Hora', 'Código', 'Nombre', 'Dirección', 'Zona', 'Resumen', 'Venta'];
 
 /* ================= Lectura ================= */
 function doGet(e) {
@@ -82,7 +82,7 @@ function leerClientes(ss) {
 
 function leerVisitas(ss) {
   const v = ss.getSheetByName(H_VISITAS).getDataRange().getDisplayValues().slice(1);
-  return v.slice(-4000).map(f => ({ fecha: f[0], hora: f[1], codigo: f[2], nombre: f[3], direccion: f[4], zona: f[5], resumen: f[6] }));
+  return v.slice(-4000).map(f => ({ fecha: f[0], hora: f[1], codigo: f[2], nombre: f[3], direccion: f[4], zona: f[5], resumen: f[6], venta: /^s/i.test(f[7] || '') }));
 }
 
 /* ================= Escritura ================= */
@@ -248,11 +248,13 @@ function registrar(ss, d) {
     if (fila >= 0) vis.deleteRow(fila + 1);
     return { ok: true };
   }
+  const venta = d.venta == null ? null : (d.venta ? 'Sí' : 'No');
   if (fila >= 0) {
     if (d.resumen) vis.getRange(fila + 1, 7).setValue(d.resumen);
+    if (venta) vis.getRange(fila + 1, 8).setValue(venta);
     return { ok: true, actualizado: true };
   }
-  vis.appendRow([d.fecha, d.hora || '', cod || 'S/C', d.nombre || '', d.direccion || '', d.zona || '', d.resumen || '']);
+  vis.appendRow([d.fecha, d.hora || '', cod || 'S/C', d.nombre || '', d.direccion || '', d.zona || '', d.resumen || '', venta || '']);
   return { ok: true, registrado: true };
 }
 
@@ -280,9 +282,12 @@ function estructura(ss) {
   // Si ya existe Clientes pero faltan otras hojas (por ejemplo, después de importar un archivo), se crean vacías
   if (!ss.getSheetByName(H_VISITAS)) {
     const v = ss.insertSheet(H_VISITAS, Math.min(1, ss.getSheets().length));
-    v.getRange('A:G').setNumberFormat('@');
+    v.getRange('A:H').setNumberFormat('@');
     v.getRange(1, 1, 1, COLS_VISITAS.length).setValues([COLS_VISITAS]);
     formatearEncabezado(v, COLS_VISITAS.length);
+  } else {
+    const v = ss.getSheetByName(H_VISITAS);
+    if (v.getRange(1, 8).getDisplayValue() !== 'Venta') { v.getRange('H:H').setNumberFormat('@'); v.getRange(1, 8).setValue('Venta'); formatearEncabezado(v, 8); }
   }
   if (!ss.getSheetByName(H_MAPA)) {
     const m = ss.insertSheet(H_MAPA, ss.getSheets().length);
@@ -989,7 +994,21 @@ function guardarPedidos(ss) {
   filas.sort((a, b) => String(a[1] + a[2]).localeCompare(String(b[1] + b[2])));
   if (filas.length) sh.getRange(2, 1, filas.length, COLS_PEDIDOS.length).setValues(filas);
   props.setProperty('ventasAct', String(Date.now()));
+  try { marcarVentasPorPedidos(ss, filas); } catch (e) { Logger.log('Visitas con venta: ' + e); }
   return nuevos;
+}
+
+// Si un cliente tiene un pedido confirmado el mismo día que lo visitaste, la visita pasa a "con venta"
+function marcarVentasPorPedidos(ss, pedidos) {
+  const conPedido = {};
+  pedidos.forEach(f => { const m = String(f[1]).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) conPedido[m[3] + '/' + m[2] + '/' + m[1] + '|' + norm(f[3])] = true; });
+  const vis = ss.getSheetByName(H_VISITAS); if (!vis || vis.getLastRow() < 2) return 0;
+  const n = vis.getLastRow() - 1, desde = Math.max(0, n - 1500);
+  const v = vis.getRange(2 + desde, 1, n - desde, 8).getDisplayValues();
+  let cambios = 0;
+  const col = v.map(f => { if (!/^s/i.test(f[7]) && conPedido[f[0] + '|' + norm(f[2])]) { cambios++; return ['Sí']; } return [f[7]]; });
+  if (cambios) vis.getRange(2 + desde, 8, col.length, 1).setValues(col);
+  return cambios;
 }
 
 function actualizarVentas(ss) {

@@ -832,6 +832,16 @@ dd{margin:0;font-weight:500;word-break:break-word}
 .acciones .btn.tel{color:#2563eb}
 .acciones .btn.wa{color:#1f9d55}
 .acciones .btn.rec{color:#b86f00}
+.vis-par{display:flex;gap:8px;flex:1 1 120px;min-width:0}
+.vis-par .btn.ico{flex:1 1 0;width:auto;min-width:0;padding:0}
+.btn.ico.vis{background:#fff;color:#1f9d55;border:2px solid #1f9d55}
+.btn.ico.vta{background:#1f9d55;color:#fff;border:2px solid #1f9d55}
+.vis-par.hecho .btn.ico:not(.on){opacity:.35}
+.vis-par .btn.ico.on{box-shadow:0 0 0 3px rgba(31,157,85,.3)}
+.vis-par.grande{margin-top:14px}
+.vis-par.grande .btn.ico{min-height:64px;flex-direction:column;gap:4px;font-weight:700}
+.vis-par.grande .btn.ico small{font-size:14px;font-weight:700}
+.punto-venta{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1f9d55;margin:0 6px 1px 2px;vertical-align:middle}
 .btn{flex:1 1 auto;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
 .btn.go{background:var(--go);border-color:var(--go);color:#fff;font-size:17px;min-height:54px;flex-basis:100%}
 .btn.dark{background:#14313a;border-color:#14313a;color:#fff}
@@ -908,6 +918,10 @@ body.vista-ventas #ventasView{display:block}
 .vt-cmp.up{color:#1f9d55}.vt-cmp.down{color:#c0392b}
 .vt-bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px}
 .vt-bar i{display:block;height:100%;background:#1f9d55;border-radius:6px}
+.vt-fila{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.vt-fila:last-child{border-bottom:0}
+.vt-fila span{flex:1;color:var(--ink-2)}
+.vt-fila em{font-style:normal;font-weight:800;color:#1f9d55;min-width:48px;text-align:right}
 .vt-meses{list-style:none;margin:6px 0 0;padding:0}
 .vt-meses li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .vt-meses li:last-child{border-bottom:0}
@@ -1607,13 +1621,13 @@ function openClient(id, tab, quieto){
   <span class="zonetag" style="--c:${zoneColor(c.zona)}"><i></i>${c.baja?'No existe más':c.zona!=null?'Día '+(c.zona+1):'Sin día'}</span>
   <p class="sub">${esc(c.direccion)}${c.localidad?', '+esc(c.localidad):''}${c.partido&&norm(c.partido)!==norm(c.localidad)?' ('+esc(c.partido)+')':''}${UI.me&&located(c)?` <b>(a ${kmTo(c)})</b>`:''}</p>${c.geoDudosa?`<p class="pend">Ubicación a revisar: ${esc(c.geoNota||'')}</p>`:''}`;
   const cab = h; h = '';
-  if(v) h += `<div class="done-note">Visitado el ${new Date(c.visitFecha).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})}</div>`;
+  if(v) h += `<div class="done-note">Visitado el ${new Date(c.visitFecha).toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})}${c.venta?' · con venta':' · sin venta'}</div>`;
   const tels=telefonos(c), suf=t=>tels.length>1?`<small>${esc(t.slice(-4))}</small>`:'';
   const recsCli=recsDeCliente(c);
   if(recsCli.length) h += `<div class="ficha-recs">${recsCli.map(r=>`<div data-act="recedit" data-id="${esc(r.id)}">🔔 <b>${esc(etiquetaFecha(r).txt)}</b> · ${esc(r.tipo&&r.tipo!=='Otro'?r.tipo+': ':'')}${esc(r.texto)}</div>`).join('')}</div>`;
-  h += `<div class="row acciones">${v
-      ? `<button class="btn" data-act="unvisit">Desmarcar visita</button>`
-      : `<button class="btn go" data-act="visit">✓ Marcar visita</button>`}
+  h += `<div class="row acciones"><div class="vis-par${v?' hecho':''}">
+      <button class="btn ico vis${v&&!c.venta?' on':''}" data-act="vis0" aria-label="${v&&!c.venta?'Desmarcar visita':'Visita sin venta'}" title="${v&&!c.venta?'Desmarcar visita':'Visita sin venta'}">${ICO.tilde}</button>
+      <button class="btn ico vta${v&&c.venta?' on':''}" data-act="vis1" aria-label="${v&&c.venta?'Desmarcar visita':'Visita con venta'}" title="${v&&c.venta?'Desmarcar visita':'Visita con venta'}">${ICO.pesos}</button></div>
     ${located(c)?`<a class="btn ico nav" href="${navUrl(c)}" target="_blank" rel="noopener" aria-label="Cómo llegar" title="Cómo llegar">${ICO.nav}</a>`:''}
     <button class="btn ico rec" data-act="recnuevo" aria-label="Nuevo recordatorio" title="Nuevo recordatorio">${ICO.campana}</button>
     ${tels.map(t=>`<a class="btn ico tel" href="${telHref(t)}" aria-label="Llamar ${esc(t)}" title="Llamar ${esc(t)}">${ICO.tel}${suf(t)}</a><a class="btn ico wa" href="https://wa.me/${waPhone(t)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(t)}" title="WhatsApp ${esc(t)}">${ICO.wa}${suf(t)}</a>`).join('')}
@@ -1649,7 +1663,15 @@ function openClient(id, tab, quieto){
     const act = a.dataset.act;
     if(act==='medio'){ const l=mediosDe(c), v=a.dataset.v; const n=l.indexOf(v)>=0 ? l.filter(x=>x!==v) : l.concat(v); c.medio=MEDIOS.filter(m=>n.indexOf(m)>=0).join(', '); queueCampos(c,{medio:c.medio}); save(); refrescarCob(); return; }
     if(act==='cobrada'){ const val=a.dataset.v==='1'; marcarCobrada(c, a.dataset.n, val); refrescarCob(); toast(val?'Marcada como cobrada':'Marca quitada'); return; }
-    if(act==='visit') conZonaDelDia(c, ()=>{ refreshRouteStart(); markVisited(c); if(S.scriptUrl) flushOutbox(true); toast('Visitado ✓'); closeSheet(); render(); maybeZoneDone(c.zona); });
+    if(act==='vis0' || act==='vis1'){
+      const venta = act==='vis1';
+      if(isVisited(c)){
+        if(!!c.venta===venta){ unmarkVisited(c); render(); openClient(c.id); toast('Visita desmarcada'); }
+        else { markVisited(c, null, venta); if(S.scriptUrl) flushOutbox(true); render(); openClient(c.id); toast(venta?'Cambiada a visita con venta':'Cambiada a visita sin venta'); }
+        return;
+      }
+      conZonaDelDia(c, ()=>{ refreshRouteStart(); markVisited(c, null, venta); if(S.scriptUrl) flushOutbox(true); toast(venta?'Visita con venta ✓':'Visitado ✓'); closeSheet(); render(); maybeZoneDone(c.zona); });
+    }
     if(act==='unvisit'){ unmarkVisited(c); render(); openClient(c.id); }
     if(act==='recnuevo'){ openRecForm(null, c, ()=>openClient(c.id)); return; }
     if(act==='recedit'){ const r=(S.recs||[]).find(x=>x.id===a.dataset.id); if(r) openRecForm(r, c, ()=>openClient(c.id)); return; }
@@ -1686,15 +1708,18 @@ function fechaDe(ts){ const d=new Date(ts); return String(d.getDate()).padStart(
 function gidActual(){ return (S.sheetUrl.match(/[#&?]gid=(\d+)/)||[])[1]||''; }
 function regMatch(r,c){ const k=String(c.codigo||'').trim(); return (k && !/^s\s*\/?\s*c$/i.test(k)) ? norm(r.codigo)===norm(k) : norm(r.nombre)===norm(c.nombre); }
 // Marca la visita y la anota en el registro (local y planilla)
-function markVisited(c, resumen){
+function markVisited(c, resumen, venta){
   const nuevo = !isVisited(c);
   if(nuevo){ c.visitado=cicloKey(); c.visitFecha=Date.now(); }
+  const cambioVenta = venta!=null && !!c.venta!==!!venta;
+  if(venta!=null) c.venta=!!venta;
   const fecha = fechaDe(c.visitFecha);
   S.registro = S.registro||[];
   let r = S.registro.find(x=>x.fecha===fecha && regMatch(x,c));
   if(!r){ r={fecha, hora:horaAhora(), codigo:codeOf(c), nombre:c.nombre||'', direccion:c.direccion||'', zona:c.zona!=null?String(c.zona+1):'', resumen:''}; S.registro.push(r); if(S.registro.length>3000) S.registro.splice(0,S.registro.length-3000); }
   if(resumen) r.resumen = resumen;
-  if(nuevo || resumen){
+  if(venta!=null) r.venta = !!venta;
+  if(nuevo || resumen || cambioVenta){
     S.outbox = S.outbox||[];
     S.outbox.push(Object.assign({id:uid(), tipo:'visita', clientId:c.id, gid:gidActual()}, r));
   }
@@ -1708,8 +1733,16 @@ function unmarkVisited(c){
   const pend = S.outbox.findIndex(o=>o.tipo==='visita' && o.clientId===c.id && o.fecha===fecha);
   if(pend>=0) S.outbox = S.outbox.filter(o=>!(o.tipo==='visita' && o.clientId===c.id && o.fecha===fecha)); // nunca llegó a la planilla
   else S.outbox.push({id:uid(), tipo:'desvisita', clientId:c.id, fecha, codigo:codeOf(c), nombre:c.nombre||'', gid:gidActual()});
-  c.visitado=null; c.visitFecha=null; save();
+  c.visitado=null; c.visitFecha=null; delete c.venta; save();
   if(S.scriptUrl) flushOutbox(true);
+}
+// Pregunta si en la visita hubo venta (cuando se marca desde la lista o al guardar un resumen)
+function preguntarVenta(c, cb){
+  openSheet(`<h2>¿Hubo venta?</h2><p class="sub"><span class="code">${esc(codeOf(c))}</span>${esc(nomDe(c))}</p>
+    <div class="row vis-par grande"><button class="btn ico vis" id="pv0" aria-label="Visita sin venta">${ICO.tilde}<small>Sin venta</small></button><button class="btn ico vta" id="pv1" aria-label="Visita con venta">${ICO.pesos}<small>Con venta</small></button></div>`);
+  sheetBody.onclick=null;
+  document.getElementById('pv0').onclick=()=>cb(false);
+  document.getElementById('pv1').onclick=()=>cb(true);
 }
 function maybeZoneDone(z){
   if(z==null) return;
@@ -1744,7 +1777,7 @@ function openList(){
   const bv=document.getElementById('btnVerPlan'); if(bv) bv.onclick=mostrarPlan;
   sheetBody.onclick = e=>{
     const t = e.target.closest('[data-tick]');
-    if(t){ const c=S.clients.find(x=>x.id===t.dataset.tick); const z0=UI.zone; conZonaDelDia(c, ()=>{ refreshRouteStart(); markVisited(c); if(S.scriptUrl) flushOutbox(true); render(); toast('Visitado ✓'); maybeZoneDone(c.zona); UI.zone=z0; openList(); }); return; }
+    if(t){ const c=S.clients.find(x=>x.id===t.dataset.tick); const z0=UI.zone; conZonaDelDia(c, ()=>preguntarVenta(c, venta=>{ refreshRouteStart(); markVisited(c, null, venta); if(S.scriptUrl) flushOutbox(true); render(); toast(venta?'Visita con venta ✓':'Visitado ✓'); maybeZoneDone(c.zona); UI.zone=z0; openList(); })); return; }
     const li = e.target.closest('li'); if(!li) return;
     if(li.dataset.z!=null){ UI.zone=+li.dataset.z; refreshRouteStart(); render(); fitZone(); openList(); }
     else if(li.dataset.id) openClient(li.dataset.id);
@@ -1998,6 +2031,8 @@ function productosHtml(c){
 }
 
 const ICO={
+  tilde:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  pesos:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
   campana:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   nav:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.7 2.3a1 1 0 0 0-1.05-.23l-18 7a1 1 0 0 0 .1 1.9l7.55 1.73 1.73 7.55a1 1 0 0 0 1.9.1l7-18a1 1 0 0 0-.23-1.05z"/></svg>',
   tel:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
@@ -2273,7 +2308,20 @@ function sheetCsvUrls(u){
   ];
 }
 function tsRegistro(r){ const t=fechaTs(r.fecha); const hm=String(r.hora||'').match(/(\d{1,2}):(\d{2})/); return t + (hm ? (+hm[1]*60 + +hm[2])*60000 : 0); }
+function guardarStatsVisitas(filas){
+  const lim=Date.now()-75*864e5, m={};
+  filas.forEach(r=>{ const t=fechaTs(r.fecha); if(!t || t<lim) return; m[r.fecha+'|'+norm(r.codigo||r.nombre)]=[isoDia(new Date(t)), r.venta?1:0, String(r.codigo||'')]; });
+  S.visStats=Object.keys(m).map(k=>m[k]);
+}
+function statsVisitas(desdeIso, hastaIso){
+  // se suman las visitas de este equipo que todavía no llegaron a la planilla
+  const lista=(S.visStats||[]).slice();
+  (S.outbox||[]).filter(o=>o.tipo==='visita').forEach(o=>{ const t=fechaTs(o.fecha); if(!t) return; const d=isoDia(new Date(t)); if(!lista.some(x=>x[0]===d && x[2]===o.codigo)) lista.push([d, o.venta?1:0, o.codigo]); });
+  const f=lista.filter(x=>x[0]>=desdeIso && x[0]<=hastaIso);
+  return {n:f.length, v:f.filter(x=>x[1]).length};
+}
 function applyRegistro(filas){
+  guardarStatsVisitas(filas);
   const mk=cicloKey(), corte=inicioCiclo();
   const mes = filas.filter(r=>{ const t=fechaTs(r.fecha); if(!t) return false; return tsRegistro(r)>=corte; });
   S.outbox = S.outbox||[];
@@ -2292,8 +2340,8 @@ function applyRegistro(filas){
   S.clients.forEach(c=>{
     if(pendV.has(c.id)) return;
     const rs = mes.filter(r=>regMatch(r,c));
-    if(rs.length){ c.visitado=mk; c.visitFecha=Math.max(...rs.map(tsRegistro)); }
-    else if(isVisited(c)){ c.visitado=null; c.visitFecha=null; }
+    if(rs.length){ c.visitado=mk; c.visitFecha=Math.max(...rs.map(tsRegistro)); const ult=rs.reduce((a,b)=>tsRegistro(b)>=tsRegistro(a)?b:a); c.venta=!!ult.venta; }
+    else if(isVisited(c)){ c.visitado=null; c.visitFecha=null; delete c.venta; }
   });
   S.registro = filas.slice(-3000);
 }
@@ -2592,12 +2640,12 @@ function saveResumen(c){
   const t = document.getElementById('resumen').value.trim();
   if(!t){ toast('Escribí el resumen antes de guardar'); return; }
   const yaVisitado = isVisited(c);
-  if(yaVisitado) guardarResumen(c, t, true); else conZonaDelDia(c, ()=>guardarResumen(c, t, false));
+  if(yaVisitado) guardarResumen(c, t, true); else conZonaDelDia(c, ()=>preguntarVenta(c, venta=>guardarResumen(c, t, false, venta)));
 }
-function guardarResumen(c, t, yaVisitado){
+function guardarResumen(c, t, yaVisitado, venta){
   const fecha = hoy();
   c.ultimaVisita = fecha+' - '+t;
-  markVisited(c, t);
+  markVisited(c, t, yaVisitado ? null : !!venta);
   save(); render(); openClient(c.id);
   toast(yaVisitado ? 'Resumen guardado' : 'Resumen guardado y visita marcada');
   if(S.scriptUrl) flushOutbox(true); else toast('Resumen guardado. Conectá la planilla en el menú para enviarlo.');
@@ -2717,16 +2765,16 @@ async function openHistorial(){
   let h = `<h2>Historial de visitas</h2><p class="sub">Datos de ${fuente}.</p>`;
   if(!orden.length) h += `<div class="empty"><p>Todavía no hay visitas registradas.</p></div>`;
   else h += `<ul class="list">${orden.map(f=>{ const n=dias[f].length, d=new Date(fechaTs(f)), lbl=fechaTs(f)?`${DIAS[d.getDay()].replace(/^./,x=>x.toUpperCase())} ${esc(f)}`:'Visitas anteriores (sin fecha)';
-    return `<li style="--c:${colorDia(n)}" data-dia="${esc(f)}"><span class="num">${n}</span><span class="txt"><b>${lbl}</b><small>${n} ${n===1?'visita':'visitas'}</small></span></li>`; }).join('')}</ul>`;
+    return `<li style="--c:${colorDia(n)}" data-dia="${esc(f)}"><span class="num">${n}</span><span class="txt"><b>${lbl}</b><small>${n} ${n===1?'visita':'visitas'}${dias[f].some(r=>r.venta)?` · ${dias[f].filter(r=>r.venta).length} con venta`:''}</small></span></li>`; }).join('')}</ul>`;
   openSheet(h);
   sheetBody.onclick = e=>{ const li=e.target.closest('[data-dia]'); if(li) openHistDia(li.dataset.dia); };
 }
 function openHistDia(f){
   const filas = (UI.hist||[]).filter(r=>r.fecha===f).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
   const d = new Date(fechaTs(f));
-  let h = `<h2>${fechaTs(f)?DIAS[d.getDay()].replace(/^./,x=>x.toUpperCase())+' '+esc(f):'Visitas anteriores'}</h2><p class="sub">${filas.length} ${filas.length===1?'visita':'visitas'}</p><ul class="list">`;
+  let h = `<h2>${fechaTs(f)?DIAS[d.getDay()].replace(/^./,x=>x.toUpperCase())+' '+esc(f):'Visitas anteriores'}</h2><p class="sub">${filas.length} ${filas.length===1?'visita':'visitas'}${filas.some(r=>r.venta)?` · <i class="punto-venta"></i>${filas.filter(r=>r.venta).length} con venta`:''}</p><ul class="list">`;
   h += filas.map((r,i)=>{ const c = S.clients.find(x=>regMatch(r,x));
-    return `<li style="--c:${r.zona&&c?zoneColor(+r.zona-1):'#56707a'}" ${c?`data-id="${c.id}"`:''}><span class="num">${esc(r.zona||'·')}</span><span class="txt"><b><span class="code">${esc(r.codigo||'S/C')}</span>${esc(r.nombre)}</b><small>${esc(r.hora||'')}${r.resumen?' | '+esc(r.resumen):''}</small></span></li>`; }).join('');
+    return `<li style="--c:${r.zona&&c?zoneColor(+r.zona-1):'#56707a'}" ${c?`data-id="${c.id}"`:''}><span class="num">${esc(r.zona||'·')}</span><span class="txt"><b>${r.venta?'<i class="punto-venta" title="Con venta"></i>':''}<span class="code">${esc(r.codigo||'S/C')}</span>${esc(r.nombre)}</b><small>${esc(r.hora||'')}${r.resumen?' | '+esc(r.resumen):''}</small></span></li>`; }).join('');
   h += `</ul>`;
   openSheet(h);
   sheetBody.onclick = e=>{ const li=e.target.closest('li[data-id]'); if(li) openClient(li.dataset.id); };
@@ -3286,6 +3334,11 @@ function renderVentas(){
     } else {
       h+=`<div class="vt-card"><small>Comparación con el mes anterior</small><div class="vt-sub">El sistema solo muestra los pedidos de los últimos 30 días, así que la app va guardando el historial. La comparación aparece cuando haya un mes anterior completo${desde?` (datos desde el ${new Date(desde+'T12:00:00').toLocaleDateString('es-AR')})`:''}.</div></div>`;
     }
+    const hoyI=isoDia(hoy), mesI=mesKey(y,m)+'-01', vh=statsVisitas(hoyI,hoyI), vm=statsVisitas(mesI,hoyI);
+    const pct=x=>x.n?Math.round(x.v/x.n*100)+'%':'–';
+    h+=`<div class="vt-card"><small>Visitas con venta</small>
+      <div class="vt-fila"><span>Hoy</span><b>${vh.v} de ${vh.n}</b><em>${pct(vh)}</em></div>
+      <div class="vt-fila"><span>En ${nombreMes}</span><b>${vm.v} de ${vm.n}</b><em>${pct(vm)}</em></div></div>`;
     const obj=objetivoDe(y,m);
     if(obj>0){
       const falta=Math.max(obj-total,0), restan=habilesEntre(y,m,d+1,ultimo), pct=Math.min(100,Math.round(total/obj*100));
