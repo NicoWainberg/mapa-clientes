@@ -3,7 +3,7 @@
      sin señal, abre la última versión guardada.
    - Las partes del mapa (teselas) y las fuentes se guardan a medida que se ven, para que el mapa funcione sin señal.
    - La planilla, el sistema, las rutas y los buscadores nunca se guardan: siempre van a internet. */
-var APP = 'app-v1', MAPA = 'mapa-v1', MAX_TESELAS = 3000;
+var APP = 'app-v2', MAPA = 'mapa-v1', MAX_TESELAS = 3000;
 var BASICOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -29,7 +29,8 @@ self.addEventListener('fetch', function (e) {
 
   // La app: primero internet, si no hay, lo guardado
   if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
-    e.respondWith(fetch(req).then(function (r) {
+    // cache:'no-cache' evita que el navegador use una copia vieja de la app (GitHub Pages la guarda 10 minutos)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (r) {
       if (r && r.ok) { var copia = r.clone(); caches.open(APP).then(function (c) { c.put('./index.html', copia); }); }
       return r;
     }).catch(function () { return caches.match('./index.html').then(function (r) { return r || caches.match('./'); }); }));

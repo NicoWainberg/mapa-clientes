@@ -3346,6 +3346,10 @@ function copiarTexto(t){
   return Promise.resolve(viejo());
 }
 function renderVentas(){
+  try{ renderVentasInner(); }
+  catch(e){ const box=document.getElementById('ventasView'); if(box) box.innerHTML=`<div class="cob-head"><div><h2>Ventas</h2></div></div><div class="cob-vacio"><p>No se pudo mostrar esta pantalla.</p><p class="hint">Error: ${esc(e && e.message || String(e))}</p></div>`; }
+}
+function renderVentasInner(){
   if(UI.vista!=='ventas') return;
   const box=document.getElementById('ventasView');
   const hoy=new Date(), y=hoy.getFullYear(), m=hoy.getMonth(), d=hoy.getDate();
