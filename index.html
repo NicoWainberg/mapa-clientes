@@ -3361,6 +3361,7 @@ function renderVentas(){
     const total=totalVentas(y,m,d), prom=habT?total/habT:0;
     h+=`<div class="vt-card vt-total"><small>${Mes} · vendido</small><b class="big">${plata(total)}</b>
       <div class="vt-sub">Promedio diario <b>${plata(prom)}</b> · ${habT} de ${habMes} días hábiles</div></div>`;
+    const desde=S.ventas.desde||'';
     // vendido hoy
     const vHoy=((S.ventas.dias||{})[isoDia(hoy)])||0;
     h+=`<div class="vt-card"><small>Vendido hoy</small><b class="big">${plata(vHoy)}</b></div>`;
