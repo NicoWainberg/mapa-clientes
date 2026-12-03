@@ -802,7 +802,7 @@ ul.prod li.viejo .pd, ul.prod li.viejo .pq{color:#c0392b}
 .prod-sug ul{list-style:none;margin:4px 0 0;padding:0}
 .prod-sug li{color:var(--ink-2);font-size:14px;padding:3px 0}
 .prod-sug li span{display:inline-block;width:22px;font-weight:700}
-.lastv{background:var(--bg);border-left:4px solid #2f6fd6;padding:10px 12px;border-radius:6px;white-space:pre-wrap;font-size:15px;line-height:1.45;margin:6px 0}
+.lastv{white-space:pre-line;background:var(--bg);border-left:4px solid #2f6fd6;padding:10px 12px;border-radius:6px;white-space:pre-wrap;font-size:15px;line-height:1.45;margin:6px 0}
 .pend{font-size:13px;color:var(--warn);font-weight:600;margin-top:6px}
 select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .hint{font-size:13px;color:var(--ink-2);margin-top:8px}
@@ -1727,6 +1727,8 @@ function markVisited(c, resumen, venta){
   if(resumen) r.resumen = resumen;
   if(venta!=null) r.venta = !!venta;
   if(nuevo || resumen || cambioVenta){
+    const previo=String(c.ultimaVisita||'').split('\n')[0], resPrevio=(String(c.ultimaVisita||'').match(/ - (.*)$/)||[])[1];
+    c.ultimaVisita = textoVisita(r) + (!r.resumen && resPrevio && !previo.startsWith(fecha) ? '\nÚltimo resumen ('+previo.split(' ')[0]+'): '+resPrevio : '');
     S.outbox = S.outbox||[];
     S.outbox.push(Object.assign({id:uid(), tipo:'visita', clientId:c.id, gid:gidActual()}, r));
   }
@@ -2241,7 +2243,7 @@ function pendingInfo(){
   (S.outbox||[]).forEach(o=>{
     const set = fields.get(o.clientId) || new Set();
     if(o.tipo==='edicion'){ Object.keys(o.campos||{}).forEach(f=>set.add(f)); if(!orig.has(o.clientId)) orig.set(o.clientId, keyOf(o.orig||{})); }
-    else if(!o.tipo || (o.tipo==='visita' && o.resumen)) set.add('ultimaVisita');
+    else if(!o.tipo || o.tipo==='visita') set.add('ultimaVisita');
     fields.set(o.clientId,set);
   });
   return {fields, orig};
@@ -2388,13 +2390,19 @@ function tareasDeZonas(){
   // El reacomodo automático (zonas de más de 12, mudanza del día siguiente y zonas chicas) quedó desactivado:
   // las zonas solo cambian cuando respondés "Sí" a "¿Agregar a la Zona X?".
 }
+// Última visita de cada cliente (tenga o no resumen) y, si esa no tiene resumen, el último resumen que haya
+function textoVisita(r){ return (fechaTs(r.fecha)? r.fecha : '')+(r.venta?' · con venta':'')+(r.resumen?' - '+r.resumen:''); }
 function ultimasVisitas(filas){
-  const txt=new Map(), best=new Map();
+  const ult=new Map(), res=new Map();
   filas.forEach(r=>{
-    if(!r.resumen) return;
-    const k=norm(r.codigo) || ('n:'+norm(r.nombre)); const t=tsRegistro(r); const b=best.get(k);
-    if(b==null || t>=b){ best.set(k,t); txt.set(k,(fechaTs(r.fecha)? r.fecha+' - ' : '')+r.resumen); }
+    const k=norm(r.codigo) || ('n:'+norm(r.nombre)); const t=tsRegistro(r);
+    const a=ult.get(k); if(!a || t>=a.t) ult.set(k,{t,r});
+    if(r.resumen){ const b=res.get(k); if(!b || t>=b.t) res.set(k,{t,r}); }
   });
+  const txt=new Map();
+  ult.forEach((u,k)=>{ let s=textoVisita(u.r); const b=res.get(k);
+    if(!u.r.resumen && b) s+='\nÚltimo resumen ('+b.r.fecha+'): '+b.r.resumen;
+    txt.set(k,s); });
   return txt;
 }
 function clientesDeScript(lista, visitas){
@@ -2651,7 +2659,6 @@ function saveResumen(c){
 }
 function guardarResumen(c, t, yaVisitado, venta){
   const fecha = hoy();
-  c.ultimaVisita = fecha+' - '+t;
   markVisited(c, t, yaVisitado ? null : !!venta);
   save(); render(); openClient(c.id);
   toast(yaVisitado ? 'Resumen guardado' : 'Resumen guardado y visita marcada');
