@@ -3361,17 +3361,9 @@ function renderVentas(){
     const total=totalVentas(y,m,d), prom=habT?total/habT:0;
     h+=`<div class="vt-card vt-total"><small>${Mes} · vendido</small><b class="big">${plata(total)}</b>
       <div class="vt-sub">Promedio diario <b>${plata(prom)}</b> · ${habT} de ${habMes} días hábiles</div></div>`;
-    // comparación con el mismo día del mes anterior
-    const pm=m===0?11:m-1, py=m===0?y-1:y, ultPm=new Date(py,pm+1,0).getDate(), dPm=Math.min(d,ultPm);
-    const desde=S.ventas.desde||'', cubre=desde && desde<=mesKey(py,pm)+'-01';
-    if(cubre){
-      const ant=totalVentas(py,pm,dPm), dif=ant?Math.round((total-ant)/ant*100):null;
-      const nPm=new Date(py,pm,1).toLocaleDateString('es-AR',{month:'long'});
-      h+=`<div class="vt-card"><small>Al ${dPm} de ${nPm}</small><b class="big">${plata(ant)}</b>
-        ${dif!=null?`<div class="vt-sub"><span class="vt-cmp ${dif>=0?'up':'down'}">${dif>=0?'▲ +'+dif:'▼ '+Math.abs(dif)}%</span> este mes respecto del anterior</div>`:''}</div>`;
-    } else {
-      h+=`<div class="vt-card"><small>Comparación con el mes anterior</small><div class="vt-sub">El sistema solo muestra los pedidos de los últimos 30 días, así que la app va guardando el historial. La comparación aparece cuando haya un mes anterior completo${desde?` (datos desde el ${new Date(desde+'T12:00:00').toLocaleDateString('es-AR')})`:''}.</div></div>`;
-    }
+    // vendido hoy
+    const vHoy=((S.ventas.dias||{})[isoDia(hoy)])||0;
+    h+=`<div class="vt-card"><small>Vendido hoy</small><b class="big">${plata(vHoy)}</b></div>`;
     h+=resumenDiaHtml();
     const hoyI=isoDia(hoy), mesI=mesKey(y,m)+'-01', rh=resumenDia(hoyI), vh={n:rh.cv, v:rh.vv}, vm=statsVisitas(mesI,hoyI);
     const pct=x=>x.n?Math.round(x.v/x.n*100)+'%':'–';
